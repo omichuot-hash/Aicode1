@@ -10,6 +10,8 @@ import React, {
 import { useSubtitleHistory, SubtitleCard } from "../hooks/useSubtitleHistory";
 import { useDebounce } from "../hooks/useDebounce";
 import { MergePreviewModal } from "./subtitles/MergePreviewModal";
+import { useAuth } from "../auth-context";
+import { GlossaryPanel } from "./subtitles/GlossaryPanel";
 
 // ---------------------------------------------------------------------------
 // Types & constants
@@ -85,6 +87,58 @@ export const SubtitleEditor: React.FC<SubtitleEditorProps> = ({
     dirtyIndices.current.clear();
     structuralDirty.current = false;
   };
+
+  // ── Row Locking & Team Collaboration ────────────────────────────────────
+  const { user } = useAuth();
+  const userIdRef = useRef<string>("");
+  if (!userIdRef.current) {
+    userIdRef.current = user?.id || `editor_user_${Math.random().toString(36).substring(2, 8)}`;
+  }
+  const currentUserId = userIdRef.current;
+
+  const [lockedByOthers, setLockedByOthers] = useState<Record<number, string>>({});
+
+  const handleFocusCard = useCallback(async (index: number) => {
+    if (!subtitleId) return;
+    try {
+      const res = await fetch(`/api/v1/subtitles/${subtitleId}/card/${index}/lock`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ user_id: currentUserId }),
+      });
+      if (res.status === 409) {
+        const data = await res.json();
+        const owner = data.detail.split("user: ")[1] || "another user";
+        setLockedByOthers(prev => ({ ...prev, [index]: owner }));
+      } else if (res.ok) {
+        setLockedByOthers(prev => {
+          const next = { ...prev };
+          delete next[index];
+          return next;
+        });
+      }
+    } catch {}
+  }, [subtitleId, currentUserId]);
+
+  const handleBlurCard = useCallback(async (index: number) => {
+    if (!subtitleId) return;
+    setTimeout(async () => {
+      const activeEl = document.activeElement;
+      if (activeEl) {
+        const ariaLabel = activeEl.getAttribute("aria-label") || "";
+        if (ariaLabel.includes(`Card ${index + 1}`)) {
+          return;
+        }
+      }
+      try {
+        await fetch(`/api/v1/subtitles/${subtitleId}/card/${index}/unlock`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ user_id: currentUserId }),
+        });
+      } catch {}
+    }, 100);
+  }, [subtitleId, currentUserId]);
 
   // ── Autosave ─────────────────────────────────────────────────────────────
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
@@ -596,6 +650,7 @@ export const SubtitleEditor: React.FC<SubtitleEditorProps> = ({
           {liveValues.slice(visibleStart, visibleEnd).map((card, relIdx) => {
             const i = visibleStart + relIdx;
             const isMatch = matchIndices.includes(i);
+            const isLocked = lockedByOthers[i] !== undefined;
             return (
               <div
                 key={i}
@@ -620,43 +675,72 @@ export const SubtitleEditor: React.FC<SubtitleEditorProps> = ({
                 <input
                   type="number"
                   className="glass-input"
-                  style={{ width: "80px", padding: "5px 6px", fontSize: "12px" }}
+                  style={{ width: "80px", padding: "5px 6px", fontSize: "12px", opacity: isLocked ? 0.5 : 1 }}
                   value={card.start_time_ms}
+                  disabled={isLocked}
+                  onFocus={() => handleFocusCard(i)}
                   onChange={(e) => handleFieldChange(i, "start_time_ms", parseInt(e.target.value) || 0)}
-                  onBlur={(e) => handleFieldBlur(i, "start_time_ms", parseInt(e.target.value) || 0)}
+                  onBlur={(e) => {
+                    handleFieldBlur(i, "start_time_ms", parseInt(e.target.value) || 0);
+                    handleBlurCard(i);
+                  }}
                   aria-label={`Card ${i + 1} start time in milliseconds`}
                 />
                 <span style={{ color: "rgba(255,255,255,0.3)", fontSize: "11px", flexShrink: 0 }}>→</span>
                 <input
                   type="number"
                   className="glass-input"
-                  style={{ width: "80px", padding: "5px 6px", fontSize: "12px" }}
+                  style={{ width: "80px", padding: "5px 6px", fontSize: "12px", opacity: isLocked ? 0.5 : 1 }}
                   value={card.end_time_ms}
+                  disabled={isLocked}
+                  onFocus={() => handleFocusCard(i)}
                   onChange={(e) => handleFieldChange(i, "end_time_ms", parseInt(e.target.value) || 0)}
-                  onBlur={(e) => handleFieldBlur(i, "end_time_ms", parseInt(e.target.value) || 0)}
+                  onBlur={(e) => {
+                    handleFieldBlur(i, "end_time_ms", parseInt(e.target.value) || 0);
+                    handleBlurCard(i);
+                  }}
                   aria-label={`Card ${i + 1} end time in milliseconds`}
                 />
                 <input
                   type="text"
                   className="glass-input"
-                  style={{ flex: 1, padding: "5px 6px", fontSize: "12px" }}
+                  style={{ flex: 1, padding: "5px 6px", fontSize: "12px", opacity: isLocked ? 0.5 : 1 }}
                   value={card.text}
+                  disabled={isLocked}
+                  onFocus={() => handleFocusCard(i)}
                   onChange={(e) => handleFieldChange(i, "text", e.target.value)}
-                  onBlur={(e) => handleFieldBlur(i, "text", e.target.value)}
+                  onBlur={(e) => {
+                    handleFieldBlur(i, "text", e.target.value);
+                    handleBlurCard(i);
+                  }}
                   aria-label={`Card ${i + 1} subtitle text`}
                 />
+                {isLocked && (
+                  <span
+                    style={{ fontSize: "11px", color: "var(--accent-error)", flexShrink: 0 }}
+                    title={`Locked by ${lockedByOthers[i]}`}
+                    role="img"
+                    aria-label="Locked icon"
+                  >
+                    🔒
+                  </span>
+                )}
                 <button
                   onClick={() => handleDeleteCard(i)}
+                  disabled={isLocked}
                   className="glass-btn"
                   style={{
                     padding: "5px 7px",
-                    background: "rgba(239,68,68,0.1)",
-                    border: "1px solid rgba(239,68,68,0.3)",
-                    color: "rgba(239,68,68,0.8)",
+                    background: isLocked ? "rgba(255,255,255,0.02)" : "rgba(239,68,68,0.1)",
+                    border: isLocked ? "1px solid rgba(255,255,255,0.05)" : "1px solid rgba(239,68,68,0.3)",
+                    color: isLocked ? "rgba(255,255,255,0.2)" : "rgba(239,68,68,0.8)",
                     flexShrink: 0,
+                    cursor: isLocked ? "not-allowed" : "pointer"
                   }}
                   aria-label={`Delete subtitle card ${i + 1}`}
-                >✕</button>
+                >
+                  ✕
+                </button>
               </div>
             );
           })}
@@ -706,6 +790,17 @@ export const SubtitleEditor: React.FC<SubtitleEditorProps> = ({
           </span>
         )}
       </div>
+
+      {/* Glossary & Term Locks Panel */}
+      {subtitleId && (
+        <div style={{ marginBottom: "15px" }}>
+          <GlossaryPanel
+            subtitleId={subtitleId}
+            sourceLang="en"
+            targetLang="es"
+          />
+        </div>
+      )}
 
       {/* Save button */}
       <button

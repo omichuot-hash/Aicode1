@@ -155,3 +155,15 @@ class AudioTrack(Base):
     status = Column(String(50), nullable=False, default="pending")
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
     updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+# 13. MediaAsset Model (Multi-tenant file references catalog)
+class MediaAsset(Base):
+    __tablename__ = "media_assets"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    project_id = Column(UUID(as_uuid=True), ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
+    file_url = Column(String(1024), nullable=False)
+    file_type = Column(String(50), nullable=False)
+    filename = Column(String(255), nullable=False)
+    duration_seconds = Column(Float, nullable=False, default=0.0)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)

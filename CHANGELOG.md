@@ -95,3 +95,65 @@ All notable changes and architectural steps of the FilmAI Studio project are doc
 * **Sprint 2.5 backend tests:** [test_subtitle_sprint2.py](file:///c:/Ai%20studio/services/orchestrator/tests/test_subtitle_sprint2.py) – 4 new test cases: positive shift, negative-clamp rejection, single-card PATCH, schema validation.
 * **Test suite:** 30/30 passing (up from 26).
 
+### Fixed (Sprint 2.5 Completion & Integration)
+* **jsonPatch utility type cast:** Fixed compilation error TS2352 in [jsonPatch.ts](file:///c:/Ai%20studio/apps/web/src/app/utils/jsonPatch.ts) by casting to `any` during dynamic cue modifications.
+* **Frontend page integration:** Wired playhead state (`currentTimeMs`), active cue indices (`selectedSubtitleIndex`), timing change callback (`handleCardChange`), and target `subtitleId` into the `<SubtitleTimeline>` and `<SubtitleEditor>` component invocations inside [page.tsx](file:///c:/Ai%20studio/apps/web/src/app/page.tsx).
+
+---
+
+## [3.1.0] - 2026-07-04
+
+### Added (Sprint 3.1 - Translation Memory, Glossary, & Collaboration Locks)
+* **Translation Memory (TM) Engine:** [tm_engine.py](file:///c:/Ai%20studio/services/orchestrator/infrastructure/tm_engine.py) – Persistence database matching source lines to target translations using difflib fuzzy scoring algorithms.
+* **Glossary Engine:** [glossary_engine.py](file:///c:/Ai%20studio/services/orchestrator/infrastructure/glossary_engine.py) – Lock key terminologies (e.g. character names) and enforce boundaries replacements on translated lines.
+* **Lock Manager:** [lock_manager.py](file:///c:/Ai%20studio/services/orchestrator/infrastructure/lock_manager.py) – Redis row lock coordinator with dynamic local in-memory fallback.
+* **REST Endpoints:** Added routes for TM, Glossary, and Cue row locks to [subtitles.py](file:///c:/Ai%20studio/services/orchestrator/routes/subtitles.py).
+* **React Glossary Panel Component:** [GlossaryPanel.tsx](file:///c:/Ai%20studio/apps/web/src/app/components/subtitles/GlossaryPanel.tsx) – Form interface allowing users to register terms locks and view active mapping limits.
+* **Row-Level Editor Locks:** [SubtitleEditor.tsx](file:///c:/Ai%20studio/apps/web/src/app/components/SubtitleEditor.tsx) – Integrates Glossary panels, binds focusing events to locking APIs, and blocks editing if locked by other editors.
+* **Sprint 3.1 tests:** [test_subtitle_tm.py](file:///c:/Ai%20studio/services/orchestrator/tests/test_subtitle_tm.py) – Integration testing TM exact/fuzzy matches, glossary replacements, and concurrent lock races.
+* **Test suite:** 33/33 passing (up from 30).
+
+---
+
+## [4.0.0] - 2026-07-04
+
+### Added (Sprint 4 - Canvas Virtualization & ASS Styling)
+* **HTML5 Canvas Subtitle Timeline:** [SubtitleTimeline.tsx](file:///c:/Ai%20studio/apps/web/src/app/components/subtitles/SubtitleTimeline.tsx) – Replaces standard DOM timeline items with a virtualized `<canvas>` context, rendering ruler ticks, playheads, and selections at 60fps.
+- **ASS Styling panel:** [AssEditorPanel.tsx](file:///c:/Ai%20studio/apps/web/src/app/components/subtitles/AssEditorPanel.tsx) – Consoles overrides for fonts family, colors, sizes, and vertical margins.
+- **ASS v4.00+ Compiler:** [subtitle_parser.py](file:///c:/Ai%20studio/services/orchestrator/subtitle_parser.py) – Compiles cue entries into ASS subtitles format including custom styling headers.
+- **FFmpeg Subtitle Overlay Filter:** [ffmpeg_pipeline.py](file:///c:/Ai%20studio/services/orchestrator/ffmpeg_pipeline.py) – Routes through the `ass=` filter if subtitle files end with `.ass`.
+- **API export endpoint styling parameters:** [subtitles.py](file:///c:/Ai%20studio/services/orchestrator/routes/subtitles.py) – Allows custom parameters to override style selections during subtitle track exports.
+- **Sprint 4 tests:** [test_subtitle_ass.py](file:///c:/Ai%20studio/services/orchestrator/tests/test_subtitle_ass.py) – Unit tests for centiseconds conversions, ASS compilations, and FFmpeg filter selections.
+- **Test suite:** 36/36 passing (up from 33).
+
+---
+
+## [5.0.0] - 2026-07-04
+
+### Added (Sprint 5 - Speaker Diarization & Audio Mapping)
+* **Pyannote Speaker Diarization:** [diarization.py](file:///c:/Ai%20studio/services/voice-engine/diarization.py) – Simulated audio segmentation mapping voice samples to speaker IDs within 100ms precision limits.
+- **Voice Engine sidecar REST endpoints:** [main.py](file:///c:/Ai%20studio/services/voice-engine/main.py) – Exposes `POST /diarize` inside the decoupled `voice-engine` service running on port 8002.
+- **REST Gateway endpoints mapping:** [subtitles.py](file:///c:/Ai%20studio/services/orchestrator/routes/subtitles.py) – Exposes `POST /subtitles/{id}/diarize` communicating with sidecar service.
+- **Pydantic schemas validation:** [schemas.py](file:///c:/Ai%20studio/services/orchestrator/schemas.py) – Adds `DiarizationSegment` and `DiarizationJobResponse` verification models.
+- **React Cast Assigner modal:** [SpeakerMapModal.tsx](file:///c:/Ai%20studio/apps/web/src/app/components/subtitles/SpeakerMapModal.tsx) – Premium modal console allowing users to assign detected speaker timelines to character profiles.
+- **Timeline mappings triggers:** [page.tsx](file:///c:/Ai%20studio/apps/web/src/app/page.tsx) – Binds diarization button trigger flows and layout mapping parameters.
+- **Sprint 5 tests:** [test_diarization.py](file:///c:/Ai%20studio/services/orchestrator/tests/test_diarization.py) – Unit and endpoint validation checks for diarization segment outputs.
+- **Test suite:** 38/38 passing (up from 36).
+
+---
+
+## [6.0.0] - 2026-07-04
+
+### Added (Sprint 6 - Multitrack Sequencer & Asset Library)
+* **Chronological Canvas Multitrack Timeline:** [SubtitleTimeline.tsx](file:///c:/Ai%20studio/apps/web/src/app/components/subtitles/SubtitleTimeline.tsx) – Re-engineered the HTML5 Canvas timeline sequencer to render parallel horizontal tracks for Subtitles, Video Shot Blocks, and Dialogue Audio.
+- **Media Asset Library Schema:** [schema.ts](file:///c:/Ai%20studio/packages/db/src/schema.ts) – Declared the Drizzle ORM model definition for the multi-tenant `media_assets` catalog.
+- **SQLAlchemy DB model mapping:** [models.py](file:///c:/Ai%20studio/services/orchestrator/models.py) – Registered the SQLAlchemy `MediaAsset` model layout.
+- **Pydantic validation schemas:** [schemas.py](file:///c:/Ai%20studio/services/orchestrator/schemas.py) – Added `MediaAssetCreate` and `MediaAssetResponse` schemas.
+- **API Projects Asset endpoints:** [projects.py](file:///c:/Ai%20studio/services/orchestrator/routes/projects.py) – Exposes `POST /projects/{id}/assets` (asset registry) and `GET /projects/{id}/assets` (assets query lists).
+- **Workspace Asset Library sidebar panel:** [AssetSidebar.tsx](file:///c:/Ai%20studio/apps/web/src/app/components/AssetSidebar.tsx) – Premium dark-themed sidebar allowing users to upload project reference files and click/drag elements directly onto the multitrack timeline sequencer.
+- **Wired Page layout controllers:** [page.tsx](file:///c:/Ai%20studio/apps/web/src/app/page.tsx) – Placed the asset sidebar next to the ingestion form and connected track states.
+- **Sprint 6 tests:** [test_assets.py](file:///c:/Ai%20studio/services/orchestrator/tests/test_assets.py) – Integration tests validating workspace permission borders on media uploads.
+- **Test suite:** 39/39 passing (up from 38).
+
+
+

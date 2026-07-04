@@ -177,3 +177,14 @@ export const aiProviders = pgTable("ai_providers", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow()
 });
+
+// 14. Media Assets Table (Multi-tenant file references catalog)
+export const mediaAssets = pgTable("media_assets", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+  fileUrl: varchar("file_url", { length: 1024 }).notNull(),
+  fileType: varchar("file_type", { length: 50 }).notNull(), // 'video' | 'audio' | 'image'
+  filename: varchar("filename", { length: 255 }).notNull(),
+  durationSeconds: doublePrecision("duration_seconds").notNull().default(0.0),
+  createdAt: timestamp("created_at").notNull().defaultNow()
+});

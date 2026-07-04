@@ -143,3 +143,45 @@ def compile_to_vtt(cards: List[Dict]) -> str:
         ts_end = ms_to_timestamp(card["end_time_ms"], use_comma=False)
         output.append(f"{ts_start} --> {ts_end}\n{card['text']}\n")
     return "\n".join(output)
+
+def ms_to_ass_timestamp(ms_total: int) -> str:
+    """
+    Converts milliseconds to ASS-specific H:MM:SS.cs timestamp format.
+    """
+    hours = ms_total // 3600000
+    minutes = (ms_total % 3600000) // 60000
+    seconds = (ms_total % 60000) // 1000
+    cs = (ms_total % 1000) // 10
+    return f"{hours}:{minutes:02d}:{seconds:02d}.{cs:02d}"
+
+def compile_to_ass(cards: List[Dict], style_config: Dict = None) -> str:
+    """
+    Compiles timed cards into a valid ASS (Advanced SubStation Alpha) v4.00+ string representation.
+    """
+    if style_config is None:
+        style_config = {}
+
+    font_name = style_config.get("FontName", "Arial")
+    font_size = style_config.get("FontSize", "48")
+    primary_color = style_config.get("PrimaryColour", "&H00FFFFFF")
+    outline_color = style_config.get("OutlineColour", "&H00000000")
+    back_color = style_config.get("BackColour", "&H00000000")
+    margin_v = style_config.get("MarginV", "30")
+
+    ass_header = (
+        "[Script Info]\n"
+        "ScriptType: v4.00+\n"
+        "PlayResX: 1920\n"
+        "PlayResY: 1080\n\n"
+        "[V4+ Styles]\n"
+        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
+        f"Style: Default,{font_name},{font_size},{primary_color},&H000000FF,{outline_color},{back_color},0,0,0,0,100,100,0,0,1,2,2,2,10,10,{margin_v},1\n\n"
+        "[Events]\n"
+        "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+    )
+    events = []
+    for card in cards:
+        start_ts = ms_to_ass_timestamp(card["start_time_ms"])
+        end_ts = ms_to_ass_timestamp(card["end_time_ms"])
+        events.append(f"Dialogue: 0,{start_ts},{end_ts},Default,,0,0,0,,{card['text']}")
+    return ass_header + "\n".join(events)

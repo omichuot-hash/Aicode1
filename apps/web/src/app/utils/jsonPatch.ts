@@ -87,7 +87,7 @@ export function patch(base: SubtitleCard[], ops: PatchOp[]): SubtitleCard[] {
     const field = parts[1] as keyof SubtitleCard | undefined;
 
     if (op.op === "replace" && field !== undefined) {
-      (result[idx] as Record<string, unknown>)[field] = op.value;
+      (result[idx] as any)[field] = op.value;
     } else if (op.op === "add") {
       result.splice(idx, 0, op.value as SubtitleCard);
     } else if (op.op === "remove") {

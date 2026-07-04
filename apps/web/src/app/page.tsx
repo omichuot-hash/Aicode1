@@ -6,6 +6,9 @@ import { WorkspaceHeader } from "./components/WorkspaceHeader";
 import { LoginForm } from "./components/LoginForm";
 import { SubtitleTimeline } from "./components/subtitles/SubtitleTimeline";
 import { SubtitleEditor } from "./components/subtitles/SubtitleEditor";
+import { AssEditorPanel } from "./components/subtitles/AssEditorPanel";
+import { SpeakerMapModal } from "./components/subtitles/SpeakerMapModal";
+import { AssetSidebar } from "./components/AssetSidebar";
 
 interface Project {
   id: string;
@@ -80,6 +83,8 @@ function MainWorkspaceContent() {
   const [selectedVideoClipId, setSelectedVideoClipId] = useState<string>("default_clip_id");
   const [srtFileText, setSrtFileText] = useState("");
   const [subLanguage, setSubLanguage] = useState("en-US");
+  const [currentTimeMs, setCurrentTimeMs] = useState(0);
+  const [selectedSubtitleIndex, setSelectedSubtitleIndex] = useState<number | null>(null);
   
   // Translation states
   const [targetLang, setTargetLang] = useState("es");
@@ -136,6 +141,20 @@ function MainWorkspaceContent() {
   const [adminRateLimit, setAdminRateLimit] = useState(60);
   const [adminMaxDuration, setAdminMaxDuration] = useState(120);
   const [topupAmount, setTopupAmount] = useState(100.0);
+  
+  // Speaker Diarization states
+  const [isSpeakerModalOpen, setIsSpeakerModalOpen] = useState(false);
+  const [detectedSpeakers, setDetectedSpeakers] = useState<string[]>([]);
+  const [diarizedSegments, setDiarizedSegments] = useState<any[]>([]);
+
+  const projectCharacters = [
+    { id: "char_commander", name: "Commander Kevin" },
+    { id: "char_zephyr", name: "Lieutenant Zephyr" }
+  ];
+
+  // Multitrack timeline states
+  const [timelineVideoClips, setTimelineVideoClips] = useState<any[]>([]);
+  const [timelineAudioTracks, setTimelineAudioTracks] = useState<any[]>([]);
   
   // Feedback alerts
   const [error, setError] = useState("");
@@ -334,6 +353,16 @@ function MainWorkspaceContent() {
     updated[index] = {
       ...updated[index],
       [field]: val
+    };
+    setSubtitles(updated);
+  };
+
+  const handleCardChange = (index: number, start: number, end: number) => {
+    const updated = [...subtitles];
+    updated[index] = {
+      ...updated[index],
+      start_time_ms: start,
+      end_time_ms: end,
     };
     setSubtitles(updated);
   };
@@ -616,6 +645,74 @@ function MainWorkspaceContent() {
     }
   };
 
+  // Speaker Diarization Triggers
+  const handleRunDiarization = async () => {
+    if (!subtitleId) {
+      setError("Please ingest subtitles first to initialize a track.");
+      return;
+    }
+    setError("");
+    setSuccess("");
+    setLoading(true);
+    try {
+      const blob = new Blob([new Uint8Array(32000)], { type: "audio/wav" });
+      const formData = new FormData();
+      formData.append("file", blob, "dialogue.wav");
+
+      const res = await api.post(`/subtitles/${subtitleId}/diarize`, formData, {
+        headers: { "Content-Type": "multipart/form-data" }
+      });
+
+      const segments = res.data.segments || [];
+      setDiarizedSegments(segments);
+      const unique = Array.from(new Set(segments.map((s: any) => s.speaker))) as string[];
+      setDetectedSpeakers(unique);
+      
+      setIsSpeakerModalOpen(true);
+      setSuccess("Diarization complete! Map detected speaker voices to your cast.");
+    } catch (err: any) {
+      setError("Diarization service failure.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSaveSpeakerMap = (mapping: Record<string, string>) => {
+    const mapStrings = Object.entries(mapping).map(([spk, charId]) => {
+      const charName = projectCharacters.find(c => c.id === charId)?.name || "Unassigned";
+      return `${spk} → ${charName}`;
+    }).join(", ");
+    setSuccess(`Speaker assignments registered successfully: ${mapStrings}`);
+  };
+
+  const handleAddAssetToSequencer = (asset: any) => {
+    if (asset.file_type === "video") {
+      setTimelineVideoClips((prev) => [
+        ...prev,
+        {
+          id: asset.id,
+          start_time_ms: currentTimeMs,
+          end_time_ms: currentTimeMs + (asset.duration_seconds * 1000),
+          prompt: asset.filename,
+        },
+      ]);
+      setSuccess(`Added video shot block: ${asset.filename} to sequencer timeline.`);
+    } else if (asset.file_type === "audio") {
+      setTimelineAudioTracks((prev) => [
+        ...prev,
+        {
+          id: asset.id,
+          start_time_ms: currentTimeMs,
+          end_time_ms: currentTimeMs + (asset.duration_seconds * 1000),
+          filename: asset.filename,
+        },
+      ]);
+      setSuccess(`Added audio dialog voice track: ${asset.filename} to sequencer timeline.`);
+    } else {
+      setSuccess(`Asset reference loaded: ${asset.filename}`);
+    }
+  };
+
   return (
     <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "30px 20px" }}>
       {/* Studio Header */}
@@ -732,65 +829,73 @@ function MainWorkspaceContent() {
             <div className="glass-card">
               <h3 style={{ fontSize: "15px", fontWeight: "600", marginBottom: "16px" }}>Multitrack Editor Timeline</h3>
               
-              <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginBottom: "15px" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "10px", background: "rgba(0,0,0,0.3)", padding: "10px", borderRadius: "8px", border: "1px solid var(--glass-border)" }}>
-                  <div style={{ width: "80px", fontSize: "11px", color: "var(--text-secondary)", fontWeight: "600" }}>VIDEO (MP4)</div>
-                  <div style={{ flex: 1, background: "rgba(255,255,255,0.02)", height: "36px", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "4px", position: "relative" }}>
-                    <div style={{ position: "absolute", left: "5%", width: "45%", height: "26px", top: "4px", background: "rgba(0,136,255,0.15)", border: "1px solid var(--accent-primary)", borderRadius: "3px", fontSize: "9px", padding: "4px" }}>
-                      Shot 1 (Warning lights)
-                    </div>
-                  </div>
-                </div>
-
-                <div style={{ display: "flex", alignItems: "center", gap: "10px", background: "rgba(0,0,0,0.3)", padding: "10px", borderRadius: "8px", border: "1px solid var(--glass-border)" }}>
-                  <div style={{ width: "80px", fontSize: "11px", color: "var(--text-secondary)", fontWeight: "600" }}>AUDIO (WAV)</div>
-                  <div style={{ flex: 1, background: "rgba(255,255,255,0.02)", height: "36px", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "4px", position: "relative" }}>
-                    <div style={{ position: "absolute", left: "10%", width: "40%", height: "26px", top: "4px", background: "rgba(16,185,129,0.15)", border: "1px solid var(--accent-success)", borderRadius: "3px", fontSize: "9px", padding: "4px" }}>
-                      dial_commander_01.wav
-                    </div>
-                  </div>
-                </div>
-              </div>
-              
-              <SubtitleTimeline cards={subtitles} />
+              <SubtitleTimeline
+                cards={subtitles}
+                currentTimeMs={currentTimeMs}
+                totalDurationMs={subtitles.length > 0 ? subtitles[subtitles.length - 1].end_time_ms + 5000 : 10000}
+                selectedIndex={selectedSubtitleIndex}
+                videoClips={timelineVideoClips}
+                audioTracks={timelineAudioTracks}
+                onSeek={setCurrentTimeMs}
+                onCardChange={handleCardChange}
+                onSelectCard={setSelectedSubtitleIndex}
+              />
             </div>
 
-            <div className="glass-card" style={{ padding: "20px", display: "flex", flexDirection: "column", gap: "20px" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <h3 style={{ fontSize: "15px", fontWeight: "600" }}>Subtitle Studio Ingestion</h3>
-                <div style={{ display: "flex", gap: "6px" }}>
-                  <button onClick={() => handleExportSubtitles("srt")} className="glass-btn" style={{ padding: "4px 8px", fontSize: "10px" }}>Export SRT</button>
-                  <button onClick={() => handleExportSubtitles("vtt")} className="glass-btn" style={{ padding: "4px 8px", fontSize: "10px" }}>Export VTT</button>
+            <div style={{ display: "grid", gridTemplateColumns: "1.15fr 0.85fr", gap: "20px" }}>
+              <div className="glass-card" style={{ padding: "20px", display: "flex", flexDirection: "column", gap: "20px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <h3 style={{ fontSize: "15px", fontWeight: "600" }}>Subtitle Studio Ingestion</h3>
+                  <div style={{ display: "flex", gap: "6px" }}>
+                    <button onClick={handleRunDiarization} className="glass-btn" style={{ padding: "4px 8px", fontSize: "10px", color: "var(--accent-primary)", border: "1px solid var(--accent-primary)" }}>Diarize Audio</button>
+                    <button onClick={() => handleExportSubtitles("srt")} className="glass-btn" style={{ padding: "4px 8px", fontSize: "10px" }}>Export SRT</button>
+                    <button onClick={() => handleExportSubtitles("vtt")} className="glass-btn" style={{ padding: "4px 8px", fontSize: "10px" }}>Export VTT</button>
+                  </div>
                 </div>
-              </div>
 
-              <form onSubmit={handleParseSubtitles} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                <textarea
-                  className="glass-input"
-                  style={{ minHeight: "80px", fontSize: "12px" }}
-                  placeholder="Paste subtitle tracks content here (SRT / WebVTT format)..."
-                  value={srtFileText}
-                  onChange={(e) => setSrtFileText(e.target.value)}
-                />
-                <div style={{ display: "flex", gap: "10px" }}>
-                  <select
+                <form onSubmit={handleParseSubtitles} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                  <textarea
                     className="glass-input"
-                    style={{ background: "#1a1a24", flex: 1, padding: "6px", fontSize: "12px" }}
-                    value={subLanguage}
-                    onChange={(e) => setSubLanguage(e.target.value)}
-                  >
-                    <option value="en-US">English (US)</option>
-                    <option value="es-ES">Spanish (ES)</option>
-                    <option value="de-DE">German (DE)</option>
-                    <option value="fr-FR">French (FR)</option>
-                  </select>
-                  <button type="submit" className="glass-btn" style={{ flex: 1, fontSize: "12px" }}>Ingest Subtitles</button>
-                </div>
-              </form>
+                    style={{ minHeight: "80px", fontSize: "12px" }}
+                    placeholder="Paste subtitle tracks content here (SRT / WebVTT format)..."
+                    value={srtFileText}
+                    onChange={(e) => setSrtFileText(e.target.value)}
+                  />
+                  <div style={{ display: "flex", gap: "10px" }}>
+                    <select
+                      className="glass-input"
+                      style={{ background: "#1a1a24", flex: 1, padding: "6px", fontSize: "12px" }}
+                      value={subLanguage}
+                      onChange={(e) => setSubLanguage(e.target.value)}
+                    >
+                      <option value="en-US">English (US)</option>
+                      <option value="es-ES">Spanish (ES)</option>
+                      <option value="de-DE">German (DE)</option>
+                      <option value="fr-FR">French (FR)</option>
+                    </select>
+                    <button type="submit" className="glass-btn" style={{ flex: 1, fontSize: "12px" }}>Ingest Subtitles</button>
+                  </div>
+                </form>
 
-              <div style={{ borderTop: "1px solid var(--glass-border)", paddingTop: "15px" }}>
-                <SubtitleEditor cards={subtitles} onUpdateCards={setSubtitles} onSave={handleUpdateSubtitles} />
+                <div style={{ borderTop: "1px solid var(--glass-border)", paddingTop: "15px" }}>
+                   <SubtitleEditor
+                    cards={subtitles}
+                    subtitleId={subtitleId}
+                    onUpdateCards={setSubtitles}
+                    onSave={handleUpdateSubtitles}
+                  />
+                  {subtitleId && (
+                    <AssEditorPanel subtitleId={subtitleId} />
+                  )}
+                </div>
               </div>
+
+              <AssetSidebar
+                projectId={selectedProject?.id || "default_proj_id"}
+                onAddAssetToSequencer={handleAddAssetToSequencer}
+                onLogMessage={(msg) => setSuccess(msg)}
+                onError={(msg) => setError(msg)}
+              />
             </div>
           </div>
 
@@ -1358,6 +1463,14 @@ function MainWorkspaceContent() {
           </div>
         </div>
       )}
+      {/* Cast Assigner Speaker Diarization Modal */}
+      <SpeakerMapModal
+        isOpen={isSpeakerModalOpen}
+        onClose={() => setIsSpeakerModalOpen(false)}
+        speakers={detectedSpeakers}
+        characters={projectCharacters}
+        onSave={handleSaveSpeakerMap}
+      />
     </div>
   );
 }

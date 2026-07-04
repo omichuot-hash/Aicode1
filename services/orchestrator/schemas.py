@@ -89,6 +89,24 @@ class SubtitleShiftRequest(BaseModel):
     """Request body for global timing shift (POST /subtitles/{id}/shift)."""
     shift_ms: int = Field(..., description="Milliseconds to shift (positive = later, negative = earlier)")
 
+class SubtitleTMRequest(BaseModel):
+    """Request body for adding translation mappings to Translation Memory."""
+    source_text: str = Field(..., min_length=1)
+    target_text: str = Field(..., min_length=1)
+    source_lang: str = Field(..., min_length=2, max_length=10)
+    target_lang: str = Field(..., min_length=2, max_length=10)
+
+class SubtitleGlossaryRequest(BaseModel):
+    """Request body for adding glossary term replacements."""
+    source_term: str = Field(..., min_length=1)
+    target_term: str = Field(..., min_length=1)
+    source_lang: str = Field(..., min_length=2, max_length=10)
+    target_lang: str = Field(..., min_length=2, max_length=10)
+
+class CueLockRequest(BaseModel):
+    """Request body for locking or unlocking a timeline card row."""
+    user_id: str = Field(..., min_length=1)
+
 # Translation Schemas
 class TranslationRequest(BaseModel):
     target_language: str = Field(..., min_length=1)
@@ -167,6 +185,37 @@ class BillingTransaction(BaseModel):
 class InviteMember(BaseModel):
     email: EmailStr
     role: str = Field("editor", pattern="^(admin|manager|editor|reviewer)$")
+
+# Diarization Schemas
+class DiarizationSegment(BaseModel):
+    speaker: str
+    start_time_ms: int
+    end_time_ms: int
+    text: str
+
+class DiarizationJobResponse(BaseModel):
+    job_id: str
+    status: str
+    segments: list[DiarizationSegment]
+
+# Media Asset Schemas
+class MediaAssetCreate(BaseModel):
+    file_url: str = Field(..., min_length=1, max_length=1024)
+    file_type: str = Field(..., pattern="^(video|audio|image)$")
+    filename: str = Field(..., min_length=1, max_length=255)
+    duration_seconds: float = Field(0.0, ge=0.0)
+
+class MediaAssetResponse(BaseModel):
+    id: str
+    project_id: str
+    file_url: str
+    file_type: str
+    filename: str
+    duration_seconds: float
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
 
 
 

@@ -101,3 +101,92 @@ async def update_project_settings(
     await db.commit()
     await db.refresh(project)
     return project
+
+
+# ---------------------------------------------------------------------------
+# Media Asset Library Endpoints
+# ---------------------------------------------------------------------------
+
+@router.post("/{id}/assets", response_model=schemas.MediaAssetResponse, status_code=status.HTTP_201_CREATED)
+async def create_project_asset(
+    id: str,
+    payload: schemas.MediaAssetCreate,
+    current_user: models.User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Register a new media asset under the specified project."""
+    # Check if project exists
+    result = await db.execute(select(models.Project).where(models.Project.id == id))
+    project = result.scalars().first()
+    if not project:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Project not found"
+        )
+        
+    # Check membership permissions in workspace
+    membership_result = await db.execute(
+        select(models.WorkspaceMember)
+        .where(
+            models.WorkspaceMember.workspace_id == project.workspace_id,
+            models.WorkspaceMember.user_id == current_user.id
+        )
+    )
+    membership = membership_result.scalars().first()
+    if not membership or membership.role in ["Reviewer", "Guest"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Forbidden: Insufficient privileges to upload project assets"
+        )
+        
+    new_asset = models.MediaAsset(
+        project_id=project.id,
+        file_url=payload.file_url,
+        file_type=payload.file_type,
+        filename=payload.filename,
+        duration_seconds=payload.duration_seconds
+    )
+    db.add(new_asset)
+    await db.commit()
+    await db.refresh(new_asset)
+    return new_asset
+
+
+@router.get("/{id}/assets", response_model=list[schemas.MediaAssetResponse])
+async def list_project_assets(
+    id: str,
+    file_type: str = None,
+    current_user: models.User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Retrieve all media assets associated with a project."""
+    # Check if project exists
+    result = await db.execute(select(models.Project).where(models.Project.id == id))
+    project = result.scalars().first()
+    if not project:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Project not found"
+        )
+        
+    # Check membership in workspace
+    membership_result = await db.execute(
+        select(models.WorkspaceMember)
+        .where(
+            models.WorkspaceMember.workspace_id == project.workspace_id,
+            models.WorkspaceMember.user_id == current_user.id
+        )
+    )
+    membership = membership_result.scalars().first()
+    if not membership:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Forbidden: Not a member of the project workspace"
+        )
+        
+    query = select(models.MediaAsset).where(models.MediaAsset.project_id == project.id)
+    if file_type:
+        query = query.where(models.MediaAsset.file_type == file_type)
+        
+    assets_result = await db.execute(query)
+    return assets_result.scalars().all()

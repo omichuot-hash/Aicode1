@@ -46,15 +46,17 @@ def build_audio_overlay_command(video_path: str, audio_path: str, output_path: s
 
 def build_subtitle_overlay_command(video_path: str, srt_path: str, output_path: str) -> List[str]:
     """
-    Constructs an FFmpeg command to hardburn subtitle text tracks.
+    Constructs an FFmpeg command to hardburn subtitle text tracks (supports both SRT and ASS).
     """
     # Normalize path formatting for FFmpeg subtitle filter parser constraints (escapes colons)
-    normalized_srt = srt_path.replace("\\", "/").replace(":", "\\:")
+    normalized_path = srt_path.replace("\\", "/").replace(":", "\\:")
+    is_ass = srt_path.lower().endswith(".ass")
+    sub_filter = f"ass={normalized_path}" if is_ass else f"subtitles={normalized_path}"
     
     return [
         "ffmpeg", "-y",
         "-i", video_path,
-        "-vf", f"subtitles={normalized_srt}",
+        "-vf", sub_filter,
         "-c:a", "copy",
         output_path
     ]
