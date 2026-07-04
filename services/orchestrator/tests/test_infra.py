@@ -87,8 +87,8 @@ async def test_queue_retry_backoffs():
     asyncio.sleep = mock_sleep
     try:
         task = await engine.enqueue("test_backoff", {"data": "test"})
-        # Wait for background task to complete mock retries
-        await asyncio.sleep(0.1)
+        # Wait for background task using original sleep
+        await original_sleep(0.1)
         
         assert task.status == "completed"
         assert task.attempts == 2

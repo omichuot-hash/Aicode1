@@ -8,7 +8,7 @@ from services.orchestrator.database import Base
 class User(Base):
     __tablename__ = "users"
 
-    id = Column(UUID(as_uuid=True), primaryKey=True, default=uuid.uuid4)
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     email = Column(String(255), unique=True, nullable=False, index=True)
     password_hash = Column(String(255), nullable=False)
     role = Column(String(50), nullable=False, default="editor")
@@ -19,7 +19,7 @@ class User(Base):
 class Workspace(Base):
     __tablename__ = "workspaces"
 
-    id = Column(UUID(as_uuid=True), primaryKey=True, default=uuid.uuid4)
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     name = Column(String(255), nullable=False)
     credits = Column(Float, nullable=False, default=100.0)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
@@ -43,7 +43,7 @@ class WorkspaceMember(Base):
 class Project(Base):
     __tablename__ = "projects"
 
-    id = Column(UUID(as_uuid=True), primaryKey=True, default=uuid.uuid4)
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     workspace_id = Column(UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False)
     name = Column(String(255), nullable=False)
     description = Column(String, nullable=True)
@@ -55,7 +55,7 @@ class Project(Base):
 class BillingLedger(Base):
     __tablename__ = "billing_ledger"
 
-    id = Column(UUID(as_uuid=True), primaryKey=True, default=uuid.uuid4)
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     workspace_id = Column(UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False)
     amount = Column(Float, nullable=False)
     transaction_type = Column(String(50), nullable=False)
@@ -66,7 +66,7 @@ class BillingLedger(Base):
 class AIProvider(Base):
     __tablename__ = "ai_providers"
 
-    id = Column(UUID(as_uuid=True), primaryKey=True, default=uuid.uuid4)
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     workspace_id = Column(UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False)
     provider_name = Column(String(100), nullable=False)
     api_key_encrypted = Column(String(512), nullable=False)
@@ -78,7 +78,7 @@ class AIProvider(Base):
 class Scene(Base):
     __tablename__ = "scenes"
 
-    id = Column(UUID(as_uuid=True), primaryKey=True, default=uuid.uuid4)
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     project_id = Column(UUID(as_uuid=True), ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
     scene_number = Column(Integer, nullable=False)
     title = Column(String(255), nullable=False)
@@ -92,7 +92,7 @@ class Scene(Base):
 class Script(Base):
     __tablename__ = "scripts"
 
-    id = Column(UUID(as_uuid=True), primaryKey=True, default=uuid.uuid4)
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     scene_id = Column(UUID(as_uuid=True), ForeignKey("scenes.id", ondelete="CASCADE"), nullable=False, unique=True)
     raw_text = Column(String, nullable=False)
     parsed_json = Column(JSONB, nullable=False)
@@ -104,7 +104,7 @@ class Script(Base):
 class VideoClip(Base):
     __tablename__ = "video_clips"
 
-    id = Column(UUID(as_uuid=True), primaryKey=True, default=uuid.uuid4)
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     scene_id = Column(UUID(as_uuid=True), ForeignKey("scenes.id", ondelete="CASCADE"), nullable=False)
     sequence_order = Column(Integer, nullable=False)
     prompt = Column(String, nullable=False)
@@ -118,7 +118,7 @@ class VideoClip(Base):
 class Subtitle(Base):
     __tablename__ = "subtitles"
 
-    id = Column(UUID(as_uuid=True), primaryKey=True, default=uuid.uuid4)
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     video_clip_id = Column(UUID(as_uuid=True), ForeignKey("video_clips.id", ondelete="CASCADE"), nullable=False)
     language_code = Column(String(10), nullable=False, default="en-US")
     srt_content = Column(String, nullable=True)
@@ -131,7 +131,7 @@ class Subtitle(Base):
 class Character(Base):
     __tablename__ = "characters"
 
-    id = Column(UUID(as_uuid=True), primaryKey=True, default=uuid.uuid4)
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     project_id = Column(UUID(as_uuid=True), ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
     name = Column(String(255), nullable=False)
     gender = Column(String(50), nullable=True)
@@ -145,7 +145,7 @@ class Character(Base):
 class AudioTrack(Base):
     __tablename__ = "audio_tracks"
 
-    id = Column(UUID(as_uuid=True), primaryKey=True, default=uuid.uuid4)
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     scene_id = Column(UUID(as_uuid=True), ForeignKey("scenes.id", ondelete="CASCADE"), nullable=False)
     character_id = Column(UUID(as_uuid=True), ForeignKey("characters.id", ondelete="SET NULL"), nullable=True)
     track_type = Column(String(50), nullable=False, default="dialogue")

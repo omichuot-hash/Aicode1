@@ -65,3 +65,16 @@ All notable changes and architectural steps of the FilmAI Studio project are doc
 * **Event Bus & Notification Service:** [event_bus.py](file:///c:/Ai%20studio/services/orchestrator/infrastructure/event_bus.py) – Decoupled Event Publisher/Subscriber broker routing message hooks and generating user alerts logs.
 * **Health & Diagnostics Checks:** [health.py](file:///c:/Ai%20studio/services/orchestrator/routes/health.py) – Diagnostics route querying active queue lengths, PostgreSQL connections latency, disk allocations, and RAM footprints.
 * **Infrastructure Unit Tests:** [test_infra.py](file:///c:/Ai%20studio/services/orchestrator/tests/test_infra.py) – Verifies logs redactions, uploads sizes, task backoff schedules, and diagnostics routes.
+
+---
+
+## [2.0.0] - 2026-07-04
+
+### Added (Sprint 2 - Subtitle Studio & Translation Engine)
+* **Lenient Subtitle Parser:** [subtitle_parser.py](file:///c:/Ai%20studio/services/orchestrator/subtitle_parser.py) – Custom parser with lenient milliseconds padding, dot timing separator supports, and automatic de-overlapping shifts.
+* **Import & Export Router:** [subtitles.py](file:///c:/Ai%20studio/services/orchestrator/routes/subtitles.py) – Safe storage upload integration and multi-format exporters (SRT, WebVTT, JSON).
+* **Translation Engine:** [translation.py](file:///c:/Ai%20studio/services/orchestrator/routes/translation.py) – Batched LLM script translation module incorporating decrypted API keys failover gateways.
+* **Visual Subtitle Timeline:** [SubtitleTimeline.tsx](file:///c:/Ai%20studio/apps/web/src/app/components/subtitles/SubtitleTimeline.tsx) – Custom Next.js timeline track display.
+* **Interactive Subtitle Editor:** [SubtitleEditor.tsx](file:///c:/Ai%20studio/apps/web/src/app/components/subtitles/SubtitleEditor.tsx) – Grid timeline card editor with monotonicity timing checks.
+* **Sprint 2 Unit Tests:** [test_subtitle_sprint2.py](file:///c:/Ai%20studio/services/orchestrator/tests/test_subtitle_sprint2.py) – Runs parsing formatting validations and mock export endpoint tests.
+* **QA & Architecture Audit Fixes:** Refactored fragile index checks in [test_ffmpeg.py](file:///c:/Ai%20studio/services/orchestrator/tests/test_ffmpeg.py), patched prompt triggers in [model_provider.py](file:///c:/Ai%20studio/services/orchestrator/model_provider.py) to catch mock OpenAI faults, corrected database schema mappings in [models.py](file:///c:/Ai%20studio/services/orchestrator/models.py), and created the Sprint 2 review document [SPRINT2_REVIEW.md](file:///c:/Ai%20studio/docs/SPRINT2_REVIEW.md).

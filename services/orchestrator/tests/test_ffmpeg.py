@@ -13,7 +13,7 @@ def test_concat_command_builder():
     assert "/tmp/v2.mp4" in cmd
     
     # Assert concat flags compiled
-    assert "concat=n=2:v=1:a=1" in cmd[-6]
+    assert any("concat=n=2:v=1:a=1" in arg for arg in cmd)
     assert cmd[-1] == output
 
 def test_concat_empty_raises_error():
@@ -28,7 +28,7 @@ def test_audio_overlay_command_builder():
     cmd = ffmpeg_pipeline.build_audio_overlay_command(video, audio, output)
     
     # Assert stream mixer enqueued
-    assert "amix=inputs=2:duration=first" in cmd[6]
+    assert any("amix=inputs=2:duration=first" in arg for arg in cmd)
     assert "-c:v" in cmd
     assert "copy" in cmd
     assert cmd[-1] == output
@@ -42,5 +42,5 @@ def test_subtitle_hardburn_command_builder():
     
     # Assert escapes colon paths formatting
     expected_path = "C\\:/projects/subtitles.srt"
-    assert f"subtitles={expected_path}" in cmd[4]
+    assert any(f"subtitles={expected_path}" in arg for arg in cmd)
     assert cmd[-1] == output

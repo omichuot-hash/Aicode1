@@ -4,6 +4,8 @@ import React, { useState, useEffect } from "react";
 import { AuthProvider, useAuth, api } from "./auth-context";
 import { WorkspaceHeader } from "./components/WorkspaceHeader";
 import { LoginForm } from "./components/LoginForm";
+import { SubtitleTimeline } from "./components/subtitles/SubtitleTimeline";
+import { SubtitleEditor } from "./components/subtitles/SubtitleEditor";
 
 interface Project {
   id: string;
@@ -295,6 +297,29 @@ function MainWorkspaceContent() {
       setSuccess("Subtitle timestamps successfully saved!");
     } catch (err: any) {
       setError("Failed to save subtitle edits.");
+    }
+  };
+
+  const handleExportSubtitles = async (format: "srt" | "vtt" | "json") => {
+    if (!subtitleId) {
+      setError("No active subtitle track loaded to export.");
+      return;
+    }
+    setError("");
+    setSuccess("");
+    try {
+      const res = await api.get(`/subtitles/${subtitleId}/export?format=${format}`);
+      const blob = new Blob([res.data], { type: "text/plain" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `subtitles.${format}`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setSuccess(`Subtitles successfully exported as ${format.toUpperCase()}!`);
+    } catch (err: any) {
+      setError("Failed to export subtitles.");
     }
   };
 
@@ -707,20 +732,17 @@ function MainWorkspaceContent() {
             <div className="glass-card">
               <h3 style={{ fontSize: "15px", fontWeight: "600", marginBottom: "16px" }}>Multitrack Editor Timeline</h3>
               
-              <div style={{ display: "flex", flexDirection: "column", gap: "10px", background: "rgba(0,0,0,0.3)", padding: "10px", borderRadius: "8px", border: "1px solid var(--glass-border)" }}>
-                <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginBottom: "15px" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "10px", background: "rgba(0,0,0,0.3)", padding: "10px", borderRadius: "8px", border: "1px solid var(--glass-border)" }}>
                   <div style={{ width: "80px", fontSize: "11px", color: "var(--text-secondary)", fontWeight: "600" }}>VIDEO (MP4)</div>
                   <div style={{ flex: 1, background: "rgba(255,255,255,0.02)", height: "36px", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "4px", position: "relative" }}>
                     <div style={{ position: "absolute", left: "5%", width: "45%", height: "26px", top: "4px", background: "rgba(0,136,255,0.15)", border: "1px solid var(--accent-primary)", borderRadius: "3px", fontSize: "9px", padding: "4px" }}>
                       Shot 1 (Warning lights)
                     </div>
-                    <div style={{ position: "absolute", left: "52%", width: "35%", height: "26px", top: "4px", background: "rgba(0,136,255,0.15)", border: "1px solid var(--accent-primary)", borderRadius: "3px", fontSize: "9px", padding: "4px" }}>
-                      Shot 2 (Anxious Pilot)
-                    </div>
                   </div>
                 </div>
 
-                <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: "10px", background: "rgba(0,0,0,0.3)", padding: "10px", borderRadius: "8px", border: "1px solid var(--glass-border)" }}>
                   <div style={{ width: "80px", fontSize: "11px", color: "var(--text-secondary)", fontWeight: "600" }}>AUDIO (WAV)</div>
                   <div style={{ flex: 1, background: "rgba(255,255,255,0.02)", height: "36px", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "4px", position: "relative" }}>
                     <div style={{ position: "absolute", left: "10%", width: "40%", height: "26px", top: "4px", background: "rgba(16,185,129,0.15)", border: "1px solid var(--accent-success)", borderRadius: "3px", fontSize: "9px", padding: "4px" }}>
@@ -728,24 +750,46 @@ function MainWorkspaceContent() {
                     </div>
                   </div>
                 </div>
-
-                <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                  <div style={{ width: "80px", fontSize: "11px", color: "var(--text-secondary)", fontWeight: "600" }}>SUBTITLES</div>
-                  <div style={{ flex: 1, background: "rgba(255,255,255,0.02)", height: "36px", border: "1px solid rgba(255,255,255,0.06)", borderRadius: "4px", position: "relative" }}>
-                    <div style={{ position: "absolute", left: "12%", width: "30%", height: "26px", top: "4px", background: "rgba(245,158,11,0.15)", border: "1px solid var(--accent-warning)", borderRadius: "3px", fontSize: "9px", padding: "4px" }}>
-                      "Control, we have..."
-                    </div>
-                    <div style={{ position: "absolute", left: "45%", width: "25%", height: "26px", top: "4px", background: "rgba(245,158,11,0.15)", border: "1px solid var(--accent-warning)", borderRadius: "3px", fontSize: "9px", padding: "4px" }}>
-                      "Check the visual..."
-                    </div>
-                  </div>
-                </div>
               </div>
               
-              <div style={{ display: "flex", justifyContent: "space-between", fontSize: "10px", color: "var(--text-muted)", marginTop: "8px" }}>
-                <span>00:00:00</span>
-                <span>00:00:05</span>
-                <span>00:00:10</span>
+              <SubtitleTimeline cards={subtitles} />
+            </div>
+
+            <div className="glass-card" style={{ padding: "20px", display: "flex", flexDirection: "column", gap: "20px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <h3 style={{ fontSize: "15px", fontWeight: "600" }}>Subtitle Studio Ingestion</h3>
+                <div style={{ display: "flex", gap: "6px" }}>
+                  <button onClick={() => handleExportSubtitles("srt")} className="glass-btn" style={{ padding: "4px 8px", fontSize: "10px" }}>Export SRT</button>
+                  <button onClick={() => handleExportSubtitles("vtt")} className="glass-btn" style={{ padding: "4px 8px", fontSize: "10px" }}>Export VTT</button>
+                </div>
+              </div>
+
+              <form onSubmit={handleParseSubtitles} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                <textarea
+                  className="glass-input"
+                  style={{ minHeight: "80px", fontSize: "12px" }}
+                  placeholder="Paste subtitle tracks content here (SRT / WebVTT format)..."
+                  value={srtFileText}
+                  onChange={(e) => setSrtFileText(e.target.value)}
+                />
+                <div style={{ display: "flex", gap: "10px" }}>
+                  <select
+                    className="glass-input"
+                    style={{ background: "#1a1a24", flex: 1, padding: "6px", fontSize: "12px" }}
+                    value={subLanguage}
+                    onChange={(e) => setSubLanguage(e.target.value)}
+                  >
+                    <option value="en-US">English (US)</option>
+                    <option value="es-ES">Spanish (ES)</option>
+                    <option value="de-DE">German (DE)</option>
+                    <option value="fr-FR">French (FR)</option>
+                  </select>
+                  <button type="submit" className="glass-btn" style={{ flex: 1, fontSize: "12px" }}>Ingest Subtitles</button>
+                </div>
+              </form>
+
+              <div style={{ borderTop: "1px solid var(--glass-border)", paddingTop: "15px" }}>
+                <SubtitleEditor cards={subtitles} onUpdateCards={setSubtitles} onSave={handleUpdateSubtitles} />
               </div>
             </div>
           </div>

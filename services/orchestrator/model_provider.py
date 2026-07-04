@@ -33,7 +33,7 @@ class ModelProviderGateway:
                         "text": f"[Gemini synthesis response] Prompt: {prompt}"
                     }
                 elif provider == "openai":
-                    if prompt.startswith("ERROR"):
+                    if "ERROR" in prompt:
                          raise RuntimeError("Internal server error (500)")
                     return {
                         "provider": "openai",
