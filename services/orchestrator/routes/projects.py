@@ -1,0 +1,103 @@
+from typing import List
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.future import select
+from services.orchestrator.database import get_db
+from services.orchestrator import schemas, models
+from services.orchestrator.routes.auth import get_current_user
+
+router = APIRouter(prefix="/projects", tags=["Project Manager"])
+
+@router.get("", response_model=List[schemas.ProjectResponse])
+async def list_projects(
+    current_user: models.User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    # Retrieve projects matching workspaces using a JOIN query
+    query = (
+        select(models.Project)
+        .join(models.WorkspaceMember, models.WorkspaceMember.workspace_id == models.Project.workspace_id)
+        .where(models.WorkspaceMember.user_id == current_user.id)
+        .order_by(models.Project.created_at.desc())
+    )
+    projects_result = await db.execute(query)
+    return projects_result.scalars().all()
+
+@router.post("", response_model=schemas.ProjectResponse, status_code=status.HTTP_201_CREATED)
+async def create_project(
+    payload: schemas.ProjectCreate,
+    workspace_id: str,
+    current_user: models.User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    # Verify user is a member of the workspace and has creator or higher permissions
+    membership_result = await db.execute(
+        select(models.WorkspaceMember)
+        .where(
+            models.WorkspaceMember.workspace_id == workspace_id,
+            models.WorkspaceMember.user_id == current_user.id
+        )
+    )
+    membership = membership_result.scalars().first()
+    if not membership:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Forbidden: You are not a member of this workspace"
+        )
+    
+    # Check permissions (Owner, Admin, Manager, Editor, Creator are allowed, but Guest and Reviewer are not)
+    if membership.role in ["Reviewer", "Guest", "Voice Actor"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Forbidden: Insufficient privileges to create projects"
+        )
+    
+    new_project = models.Project(
+        workspace_id=workspace_id,
+        name=payload.name,
+        description=payload.description,
+        aspect_ratio=payload.aspect_ratio
+    )
+    db.add(new_project)
+    await db.commit()
+    await db.refresh(new_project)
+    return new_project
+
+@router.put("/{id}/settings", response_model=schemas.ProjectResponse)
+async def update_project_settings(
+    id: str,
+    payload: schemas.ProjectCreate,
+    current_user: models.User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    # Check if project exists
+    result = await db.execute(select(models.Project).where(models.Project.id == id))
+    project = result.scalars().first()
+    if not project:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Project not found"
+        )
+        
+    # Check membership and edit permissions in parent workspace
+    membership_result = await db.execute(
+        select(models.WorkspaceMember)
+        .where(
+            models.WorkspaceMember.workspace_id == project.workspace_id,
+            models.WorkspaceMember.user_id == current_user.id
+        )
+    )
+    membership = membership_result.scalars().first()
+    if not membership or membership.role in ["Reviewer", "Guest", "Voice Actor", "Translator"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Forbidden: Insufficient privileges to modify project configurations"
+        )
+        
+    project.name = payload.name
+    project.description = payload.description
+    project.aspect_ratio = payload.aspect_ratio
+    
+    await db.commit()
+    await db.refresh(project)
+    return project

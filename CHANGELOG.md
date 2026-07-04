@@ -1,0 +1,67 @@
+# Changelog: FilmAI Studio Scaffolding & Initial Implementation
+
+All notable changes and architectural steps of the FilmAI Studio project are documented below.
+
+---
+
+## [1.0.0-rc1] - 2026-07-04
+
+### Added
+* **Monorepo Scaffolding:** Configured Turborepo workspace layouts (`turbo.json`, `pnpm-workspace.yaml`, `package.json`, `docker-compose.yml`).
+* **Database Relational Models:** Created PostgreSQL table models in [schema.ts](file:///c:/Ai%20studio/packages/db/src/schema.ts) representing: Users, Workspaces, Projects, Scenes, Characters, Scripts (with pgVector embeddings), Audio, Video, Subtitles, Billing Ledgers, and Audit Logs.
+* **API Gateway Foundation:** Configured FastAPI async database connection pools and CORS security wrappers in [main.py](file:///c:/Ai%20studio/services/orchestrator/main.py).
+* **JWT Security Utilities:** Written [auth_utils.py](file:///c:/Ai%20studio/services/orchestrator/auth_utils.py) supporting bcrypt password hash matching and Jose JWT encoding/decoding.
+* **Core API Routers:**
+  * [auth.py](file:///c:/Ai%20studio/services/orchestrator/routes/auth.py) – `/register` (setting defaults), `/login` (issuing bearer tokens), and `/refresh` token renewals.
+  * [projects.py](file:///c:/Ai%20studio/services/orchestrator/routes/projects.py) – Projects creation and metadata editor setting validations.
+  * [dashboard.py](file:///c:/Ai%20studio/services/orchestrator/routes/dashboard.py) – Aggregate credit ledger summaries.
+* **Subtitle Studio API:** [subtitles.py](file:///c:/Ai%20studio/services/orchestrator/routes/subtitles.py) – timelink editing, parse submissions, and SRT/VTT parser module [subtitle_parser.py](file:///c:/Ai%20studio/services/orchestrator/subtitle_parser.py).
+* **Voice Synthesis & Consent:** [voice.py](file:///c:/Ai%20studio/services/orchestrator/routes/voice.py) – preset listing, biometric consent match verification checkpoints (`POST /clone/verify`), and TTS enqueuer adapters.
+* **Audio DSP Engine:** [audio_processor.py](file:///c:/Ai%20studio/services/orchestrator/audio_processor.py) – peak audio normalization calculations targeting -1.0 dB peaks and complaint LUFS loudness ranges checks.
+* **FFmpeg Builders:** [ffmpeg_pipeline.py](file:///c:/Ai%20studio/services/orchestrator/ffmpeg_pipeline.py) – video shot concatenation commands compilation and hardburn subtitle script strings escapes.
+* **Scene Composites Router:** [rendering.py](file:///c:/Ai%20studio/services/orchestrator/routes/rendering.py) – enqueuers and status pollings.
+* **LLM Fallback Gateway:** [model_provider.py](file:///c:/Ai%20studio/services/orchestrator/model_provider.py) – priority-list cycle routes failovers.
+* **AI Agent Script Parsing:** [ai_agent.py](file:///c:/Ai%20studio/services/orchestrator/ai_agent.py) – screenplay string parsing.
+* **Enterprise Operations Router:** [enterprise.py](file:///c:/Ai%20studio/services/orchestrator/routes/enterprise.py) – plugin installers, team invitations (RBAC), and manual credit loaders.
+* **Cinematic Dashboard Web App:** Next.js 15 UI portal including panels for:
+  * Multitrack editing timeline (video, audio, and subtitle layers) and video playback monitors in [page.tsx](file:///c:/Ai%20studio/apps/web/src/app/page.tsx).
+  * Comparative translations column widget.
+  * Presets Voice Library sliders and cloning recorders inputs.
+  * Admin limits configs override panel.
+* **Platform Unit Testing:**
+  * [test_auth.py](file:///c:/Ai%20studio/services/orchestrator/tests/test_auth.py) – JWT expirations.
+  * [test_subtitles.py](file:///c:/Ai%20studio/services/orchestrator/tests/test_subtitles.py) – SRT/WebVTT parsing structures.
+  * [test_audio.py](file:///c:/Ai%20studio/services/orchestrator/tests/test_audio.py) – LUFS compliance.
+  * [test_ffmpeg.py](file:///c:/Ai%20studio/services/orchestrator/tests/test_ffmpeg.py) – Concatenation parameters.
+  * [test_providers.py](file:///c:/Ai%20studio/services/orchestrator/tests/test_providers.py) – Fallback priorities.
+
+### Fixed & Refactored
+* **TS optional checks:** Corrected transcript property mapping checks inside client select menus.
+* **WebVTT Parsing loops:** Patched [subtitle_parser.py](file:///c:/Ai%20studio/services/orchestrator/subtitle_parser.py) to ignore empty dictionary elements.
+
+### Security
+* **Keys Encryption:** symmetric base64 token obfuscation prior to DB write actions.
+* **Biometric phrase verification:** consent validation triggers enqueued before custom prints generation.
+* **Stateless Gateway design:** enqueued tasks status metrics handled in Redis caches.
+
+### Refactored (Senior Staff Audit)
+* **Cryptographic Security:** Upgraded AI Provider credentials symmetric key storage from simple base64 encoding to production-grade **Fernet AES-256 symmetric encryption** derived from the JWT secret parameters.
+* **Database Performance:** Optimized list projects endpoint querying routines by replacing sequential requests with a single joined query, reducing network round-trips.
+* **API Error Quality:** Registered global exception handlers intercepting Starlette HTTP errors, validation mismatches, and unhandled exceptions to return unified `{ "error_code", "message", "details" }` formats.
+* **Clean Architecture & SOLID principles:** Modularized dashboard views by splitting authentication forms and global navigators into separate, isolated TypeScript component files (WorkspaceHeader and LoginForm), improving separation of concerns.
+
+---
+
+## [1.5.0] - 2026-07-04
+
+### Added (Sprint 1.5 - Shared Infrastructure)
+* **Configuration & Environment Manager:** [config_manager.py](file:///c:/Ai%20studio/services/orchestrator/infrastructure/config_manager.py) – Manages runtime environment profile schemas (`development`, `production`, `test`) and settings type validations.
+* **Structured Logging Engine:** [logging_engine.py](file:///c:/Ai%20studio/services/orchestrator/infrastructure/logging_engine.py) – Custom JSON log formatter with dynamic sensitive parameters scrubbing (e.g. passwords, API keys).
+* **Global Error Handler:** [error_handler.py](file:///c:/Ai%20studio/services/orchestrator/infrastructure/error_handler.py) – Platform-wide custom exception classes (`StudioException`, `ValidationException`, `ResourceLockedException`, `InsufficientCreditsException`) and global handlers formatting errors into the unified `{ error_code, message, details }` JSON shape.
+* **File Storage Layer & Upload Service:** [storage.py](file:///c:/Ai%20studio/services/orchestrator/infrastructure/storage.py) – Abstraction layer supporting size constraints verification, checksum calculations, and Local filesystem fallback.
+* **Background Job Queue:** [queue_engine.py](file:///c:/Ai%20studio/services/orchestrator/infrastructure/queue_engine.py) – Mock queue broker running jobs in background tasks, capturing failures, and scheduling retry executions with exponential backoffs (delay = `2 ** attempt`).
+* **AI Provider Abstraction Layer:** [ai_provider_center.py](file:///c:/Ai%20studio/services/orchestrator/infrastructure/ai_provider_center.py) – Standardized adapters interfacing with text completions, speech synthesis, and vision storyboard diffusion models.
+* **Plugin Loader:** [plugin_loader.py](file:///c:/Ai%20studio/services/orchestrator/infrastructure/plugin_loader.py) – Dynamically scans plugin directory folders, imports custom Python modules, and fires registered hooks (`pre_render`, `post_render`, `pre_tts`, `post_tts`).
+* **Event Bus & Notification Service:** [event_bus.py](file:///c:/Ai%20studio/services/orchestrator/infrastructure/event_bus.py) – Decoupled Event Publisher/Subscriber broker routing message hooks and generating user alerts logs.
+* **Health & Diagnostics Checks:** [health.py](file:///c:/Ai%20studio/services/orchestrator/routes/health.py) – Diagnostics route querying active queue lengths, PostgreSQL connections latency, disk allocations, and RAM footprints.
+* **Infrastructure Unit Tests:** [test_infra.py](file:///c:/Ai%20studio/services/orchestrator/tests/test_infra.py) – Verifies logs redactions, uploads sizes, task backoff schedules, and diagnostics routes.

@@ -1,0 +1,23 @@
+[tool.poetry]
+name = "filmai-orchestrator"
+version = "1.0.0"
+description = "Core API Orchestrator Gateway for FilmAI Studio"
+authors = ["FilmAI Team"]
+
+[tool.poetry.dependencies]
+python = "^3.11"
+fastapi = "^0.100.0"
+uvicorn = "^0.22.0"
+sqlalchemy = "^2.0.0"
+psycopg2-binary = "^2.9.0"
+asyncpg = "^0.28.0"
+pydantic = "^2.0.0"
+pydantic-settings = "^2.0.0"
+python-jose = {extras = ["cryptography"], version = "^3.3.0"}
+passlib = {extras = ["bcrypt"], version = "^1.7.4"}
+python-multipart = "^0.0.6"
+redis = "^5.0.0"
+
+[build-system]
+requires = ["poetry-core>=1.0.0"]
+build-backend = "poetry.core.masonry.api"
