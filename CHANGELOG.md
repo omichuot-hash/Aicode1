@@ -78,3 +78,20 @@ All notable changes and architectural steps of the FilmAI Studio project are doc
 * **Interactive Subtitle Editor:** [SubtitleEditor.tsx](file:///c:/Ai%20studio/apps/web/src/app/components/subtitles/SubtitleEditor.tsx) – Grid timeline card editor with monotonicity timing checks.
 * **Sprint 2 Unit Tests:** [test_subtitle_sprint2.py](file:///c:/Ai%20studio/services/orchestrator/tests/test_subtitle_sprint2.py) – Runs parsing formatting validations and mock export endpoint tests.
 * **QA & Architecture Audit Fixes:** Refactored fragile index checks in [test_ffmpeg.py](file:///c:/Ai%20studio/services/orchestrator/tests/test_ffmpeg.py), patched prompt triggers in [model_provider.py](file:///c:/Ai%20studio/services/orchestrator/model_provider.py) to catch mock OpenAI faults, corrected database schema mappings in [models.py](file:///c:/Ai%20studio/services/orchestrator/models.py), and created the Sprint 2 review document [SPRINT2_REVIEW.md](file:///c:/Ai%20studio/docs/SPRINT2_REVIEW.md).
+
+---
+
+## [2.5.0] - 2026-07-04
+
+### Added (Sprint 2.5 - Subtitle Studio Polish)
+* **SubtitleTimeline rewrite:** [SubtitleTimeline.tsx](file:///c:/Ai%20studio/apps/web/src/app/components/subtitles/SubtitleTimeline.tsx) – Full drag-and-drop cue repositioning with left/right resize handles, snap-to-100ms grid (`Alt` bypass for free-form), playhead at `currentTimeMs`, dynamic ruler labels, zoom +/− buttons (20–500 px/s), `ResizeObserver` scale, and WCAG `aria` labels.
+* **SubtitleEditor major upgrade:** [SubtitleEditor.tsx](file:///c:/Ai%20studio/apps/web/src/app/components/SubtitleEditor.tsx) – Virtual scroll (only ~12 DOM nodes at a time, `CARD_HEIGHT=52px`), undo/redo from `useSubtitleHistory`, hybrid dirty-set autosave (`PATCH` for ≤5 dirty cues, `PUT` for structural ops), search & replace toolbar with match counter and case-sensitive toggle, batch time-shift panel, keyboard shortcuts (`Ctrl+Z/Y/F`, `Alt+N`, `Escape`), multi-file drop zone with `MergePreviewModal`, full WCAG `aria-label` attributes.
+* **useSubtitleHistory hook:** [useSubtitleHistory.ts](file:///c:/Ai%20studio/apps/web/src/app/hooks/useSubtitleHistory.ts) – Undo/redo (50-step cap) with RFC 6902-style diff-based `sessionStorage` persistence (survives refresh, ~60 bytes/edit vs ~200KB full snapshot, 2MB cap with eviction).
+* **useDebounce hook:** [useDebounce.ts](file:///c:/Ai%20studio/apps/web/src/app/hooks/useDebounce.ts) – Reusable trailing-edge debounce hook.
+* **jsonPatch utility:** [jsonPatch.ts](file:///c:/Ai%20studio/apps/web/src/app/utils/jsonPatch.ts) – Lightweight RFC 6902 diff/patch engine (no external deps, ~80 lines) powering the history compression.
+* **MergePreviewModal component:** [MergePreviewModal.tsx](file:///c:/Ai%20studio/apps/web/src/app/components/subtitles/MergePreviewModal.tsx) – Keyboard-navigable merge confirmation dialog (Enter/Escape) showing per-file cue counts, merged result stats, duration range, and overlap warnings.
+* **Backend schema hardening:** [subtitles.py](file:///c:/Ai%20studio/services/orchestrator/routes/subtitles.py) – `PUT /{id}` now validates via `SubtitleUpdateRequest` Pydantic schema; new `POST /{id}/shift` rejects negative-timestamp shifts; new `PATCH /{id}/card/{index}` for single-cue autosave.
+* **Subtitle Pydantic schemas:** [schemas.py](file:///c:/Ai%20studio/services/orchestrator/schemas.py) – Added `SubtitleCardSchema`, `SubtitleUpdateRequest`, `SubtitleShiftRequest`.
+* **Sprint 2.5 backend tests:** [test_subtitle_sprint2.py](file:///c:/Ai%20studio/services/orchestrator/tests/test_subtitle_sprint2.py) – 4 new test cases: positive shift, negative-clamp rejection, single-card PATCH, schema validation.
+* **Test suite:** 30/30 passing (up from 26).
+

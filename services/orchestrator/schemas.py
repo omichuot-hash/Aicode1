@@ -74,6 +74,21 @@ class AIProviderResponse(BaseModel):
     class Config:
         from_attributes = True
 
+# Subtitle Studio Schemas (Sprint 2.5)
+class SubtitleCardSchema(BaseModel):
+    """A single timed subtitle cue."""
+    start_time_ms: int = Field(..., ge=0, description="Cue start time in milliseconds (≥ 0)")
+    end_time_ms: int = Field(..., gt=0, description="Cue end time in milliseconds (> 0 and > start)")
+    text: str = Field(..., min_length=1, max_length=2000, description="Subtitle cue text (1–2000 chars)")
+
+class SubtitleUpdateRequest(BaseModel):
+    """Request body for bulk subtitle track update (PUT /subtitles/{id})."""
+    cards: list[SubtitleCardSchema] = Field(..., description="Ordered list of subtitle cues")
+
+class SubtitleShiftRequest(BaseModel):
+    """Request body for global timing shift (POST /subtitles/{id}/shift)."""
+    shift_ms: int = Field(..., description="Milliseconds to shift (positive = later, negative = earlier)")
+
 # Translation Schemas
 class TranslationRequest(BaseModel):
     target_language: str = Field(..., min_length=1)
