@@ -1,0 +1,229 @@
+[
+  {
+    "id": 1,
+    "genre": "xianxia",
+    "category": "Tên người & Địa danh",
+    "input": "苏辰悄然离开了昆仑山，前往修真界。",
+    "expected_replacements": {
+      "苏辰": "Tô Thần",
+      "昆仑山": "Côn Lôn Sơn",
+      "修真界": "Tu Chân Giới"
+    },
+    "expected_output": "Tô Thần悄然离开了Côn Lôn Sơn，前往Tu Chân Giới。"
+  },
+  {
+    "id": 2,
+    "genre": "xianxia",
+    "category": "Cảnh giới tu luyện",
+    "input": "此子不过筑基后期，竟然想强行突破到金丹期？",
+    "expected_replacements": {
+      "筑基": "Trúc Cơ",
+      "金丹": "Kim Đan"
+    },
+    "expected_output": "此子不过Trúc Cơ后期，竟然想强行突破到Kim Đan期？"
+  },
+  {
+    "id": 3,
+    "genre": "xianxia",
+    "category": "Thần thông công pháp",
+    "input": "他催动御剑术，化作一道剑芒迎击那九天雷劫。",
+    "expected_replacements": {
+      "御剑术": "Ngự Kiếm Thuật",
+      "九天雷劫": "Cửu Thiên Lôi Kiếp"
+    },
+    "expected_output": "他催动Ngự Kiếm Thuật，化作一道剑芒迎击那Cửu Thiên Lôi Kiếp。"
+  },
+  {
+    "id": 4,
+    "xianxia": "wuxia",
+    "category": "Giang hồ môn phái",
+    "input": "大师兄和二师兄在武当山切磋太极剑法。",
+    "expected_replacements": {
+      "大师兄": "Đại Sư Huynh",
+      "二师兄": "Nhị Sư Huynh",
+      "武当山": "Võ Đang Sơn",
+      "太极剑法": "Thái Cực Kiếm Pháp"
+    },
+    "expected_output": "Đại Sư Huynh和Nhị Sư Huynh在Võ Đang Sơn切磋Thái Cực Kiếm Pháp。"
+  },
+  {
+    "id": 5,
+    "genre": "wuxia",
+    "category": "Quan hệ môn quy",
+    "input": "掌门闭关未出，由太上长老暂代盟主之位。",
+    "expected_replacements": {
+      "掌门": "Chưởng Môn",
+      "太上长老": "Thái Thượng Trưởng Lão",
+      "盟主": "Minh Chủ"
+    },
+    "expected_output": "Chưởng Môn闭关未出，由Thái Thượng Trưởng Lão暂代Minh Chủ之位。"
+  },
+  {
+    "id": 6,
+    "genre": "xianxia",
+    "category": "Đan dược linh thạch",
+    "input": "只要服下这枚筑基丹，再配合百颗灵石即可成事。",
+    "expected_replacements": {
+      "筑基丹": "Trúc Cơ Đan",
+      "灵石": "Linh Thạch"
+    },
+    "expected_output": "只要服下这枚Trúc Cơ Đan，再配合百颗Linh Thạch即可成事。"
+  },
+  {
+    "id": 7,
+    "genre": "wuxia",
+    "category": "Danh gia vọng tộc",
+    "input": "萧家护法带着萧薰儿小姐连夜离开了云岚宗。",
+    "expected_replacements": {
+      "萧家": "Tiêu Gia",
+      "护法": "Hộ Pháp",
+      "萧薰儿": "Tiêu Huân Nhi",
+      "云岚宗": "Vân Lam Tông"
+    },
+    "expected_output": "Tiêu GiaHộ Pháp带着Tiêu Huân Nhi小姐连夜离开了Vân Lam Tông。"
+  },
+  {
+    "id": 8,
+    "genre": "xianxia",
+    "category": "Thần thú thượng cổ",
+    "input": "传说九尾妖狐与朱雀曾在天界大战七天七夜。",
+    "expected_replacements": {
+      "九尾妖狐": "Cửu Vĩ Yêu Hồ",
+      "朱雀": "Chu Tước",
+      "天界": "Thiên Giới"
+    },
+    "expected_output": "传说Cửu Vĩ Yêu Hồ与Chu Tước曾在Thiên Giới大战七天七夜。"
+  },
+  {
+    "id": 9,
+    "genre": "wuxia",
+    "category": "Gia tộc xưng hô",
+    "input": "贤弟，请转告表哥，父亲大人已经同意了婚事。",
+    "expected_replacements": {
+      "贤弟": "Hiền Đệ",
+      "表哥": "Biểu Ca",
+      "父亲": "Phụ Thân"
+    },
+    "expected_output": "Hiền Đệ，请转告Biểu Ca，Phụ Thân大人已经同意了婚事。"
+  },
+  {
+    "id": 10,
+    "genre": "xianxia",
+    "category": "Đông Phương cổ trang",
+    "input": "拜见陛下，爱妃昨夜去往了紫禁城。",
+    "expected_replacements": {
+      "陛下": "Bệ Hạ",
+      "爱妃": "Ái Phi",
+      "紫禁城": "Tử Cấm Thành"
+    },
+    "expected_output": "拜见Bệ Hạ，Ái Phi昨夜去往了Tử Cấm Thành。"
+  },
+  {
+    "id": 11,
+    "genre": "xianxia",
+    "category": "Longest match verification",
+    "input": "大师兄是掌门大弟子。",
+    "expected_replacements": {
+      "大师兄": "Đại Sư Huynh",
+      "掌门": "Chưởng Môn"
+    },
+    "expected_output": "Đại Sư Huynh是Chưởng Môn大弟子。"
+  },
+  {
+    "id": 12,
+    "genre": "xianxia",
+    "category": "Longest match nested terms",
+    "input": "他吞下了九转金丹而不是普通金丹。",
+    "expected_replacements": {
+      "九转金丹": "Cửu Chuyển Kim Đan",
+      "金丹": "Kim Đan"
+    },
+    "expected_output": "他吞下了Cửu Chuyển Kim Đan而不是普通Kim Đan。"
+  },
+  {
+    "id": 13,
+    "genre": "xianxia",
+    "category": "Place and Sect nesting",
+    "input": "昆仑山下有座古老的道观。",
+    "expected_replacements": {
+      "昆仑山": "Côn Lôn Sơn"
+    },
+    "expected_output": "Côn Lôn Sơn下有座古老的道观。"
+  },
+  {
+    "id": 14,
+    "genre": "xianxia",
+    "category": "Repetitive terms",
+    "input": "师父说，师父的师父是太上长老。",
+    "expected_replacements": {
+      "师父": "Sư Phụ",
+      "太上长老": "Thái Thượng Trưởng Lão"
+    },
+    "expected_output": "Sư Phụ说，Sư Phụ的Sư Phụ是Thái Thượng Trưởng Lão。"
+  },
+  {
+    "id": 15,
+    "genre": "xianxia",
+    "category": "Punctuation alignment",
+    "input": "萧炎！你真的要去魔仙界？",
+    "expected_replacements": {
+      "萧炎": "Tiêu Viêm"
+    },
+    "expected_output": "Tiêu Viêm！你真的要去魔Tiên Giới？"
+  },
+  {
+    "id": 16,
+    "genre": "xianxia",
+    "category": "Whitespace preservation",
+    "input": "苏辰\n来到了\t天界。",
+    "expected_replacements": {
+      "苏辰": "Tô Thần",
+      "天界": "Thiên Giới"
+    },
+    "expected_output": "Tô Thần\n来到了\tThiên Giới。"
+  },
+  {
+    "id": 17,
+    "genre": "xianxia",
+    "category": "Double conversion immunity",
+    "input": "青龙是四圣兽之一。",
+    "expected_replacements": {
+      "青龙": "Thanh Long"
+    },
+    "expected_output": "Thanh Long是四圣兽之一。"
+  },
+  {
+    "id": 18,
+    "genre": "wuxia",
+    "category": "Character names",
+    "input": "张无忌遇到了赵敏和周芷若。",
+    "expected_replacements": {
+      "张无忌": "Trương Vô Kỵ",
+      "赵敏": "Triệu Mẫn",
+      "周芷若": "Chu Chi Nhược"
+    },
+    "expected_output": "Trương Vô Kỵ遇到了Triệu Mẫn和Chu Chi Nhược。"
+  },
+  {
+    "id": 19,
+    "genre": "wuxia",
+    "category": "Palace Gates",
+    "input": "林平之把守着玄武门。",
+    "expected_replacements": {
+      "林平之": "Lâm Bình Chi",
+      "玄武门": "Huyền Vũ Môn"
+    },
+    "expected_output": "Lâm Bình Chi把守着Huyền Vũ Môn。"
+  },
+  {
+    "id": 20,
+    "genre": "xianxia",
+    "category": "Cultivation realms",
+    "input": "渡劫期修仙者不惧太上长老。",
+    "expected_replacements": {
+      "渡劫": "Độ Kiếp",
+      "太上长老": "Thái Thượng Trưởng Lão"
+    },
+    "expected_output": "Độ Kiếp期修仙者不惧Thái Thượng Trưởng Lão。"
+  }
+]

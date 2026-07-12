@@ -144,7 +144,8 @@ async def create_project_asset(
         file_url=payload.file_url,
         file_type=payload.file_type,
         filename=payload.filename,
-        duration_seconds=payload.duration_seconds
+        duration_seconds=payload.duration_seconds,
+        seed=payload.seed
     )
     db.add(new_asset)
     await db.commit()
@@ -190,3 +191,60 @@ async def list_project_assets(
         
     assets_result = await db.execute(query)
     return assets_result.scalars().all()
+
+
+# ---------------------------------------------------------------------------
+# Storyboard Generation Endpoint
+# ---------------------------------------------------------------------------
+import random
+import uuid
+
+@router.post("/{id}/storyboard/generate", response_model=schemas.MediaAssetResponse, status_code=status.HTTP_201_CREATED)
+async def generate_storyboard_image(
+    id: str,
+    payload: schemas.StoryboardGeneratePayload,
+    current_user: models.User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Call diffusion proxy (mocked SDXL/Fal.ai) to generate scene storyboard panels."""
+    # Check if project exists
+    result = await db.execute(select(models.Project).where(models.Project.id == id))
+    project = result.scalars().first()
+    if not project:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Project not found"
+        )
+        
+    # Check membership permissions in workspace
+    membership_result = await db.execute(
+        select(models.WorkspaceMember)
+        .where(
+            models.WorkspaceMember.workspace_id == project.workspace_id,
+            models.WorkspaceMember.user_id == current_user.id
+        )
+    )
+    membership = membership_result.scalars().first()
+    if not membership or membership.role in ["Reviewer", "Guest"]:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Forbidden: Insufficient privileges to generate storyboard assets"
+        )
+        
+    generated_seed = payload.seed if payload.seed is not None else random.randint(100000, 999999)
+    # Mock image URL from cloud repository
+    mock_id = uuid.uuid4().hex[:8]
+    mock_url = f"https://storage.googleapis.com/filmai-assets/storyboard_{mock_id}.jpg"
+    
+    new_asset = models.MediaAsset(
+        project_id=project.id,
+        file_url=mock_url,
+        file_type="image",
+        filename=payload.prompt,
+        duration_seconds=0.0,
+        seed=generated_seed
+    )
+    db.add(new_asset)
+    await db.commit()
+    await db.refresh(new_asset)
+    return new_asset

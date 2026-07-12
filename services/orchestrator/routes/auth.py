@@ -1,4 +1,5 @@
 from datetime import timedelta
+import uuid
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -29,7 +30,12 @@ async def get_current_user(
     if email is None or user_id is None:
         raise credentials_exception
     
-    result = await db.execute(select(models.User).where(models.User.id == user_id))
+    try:
+        parsed_user_id = uuid.UUID(user_id)
+    except ValueError:
+        raise credentials_exception
+        
+    result = await db.execute(select(models.User).where(models.User.id == parsed_user_id))
     user = result.scalars().first()
     if user is None:
         raise credentials_exception
@@ -122,7 +128,16 @@ async def refresh_token(refresh_token: str, db: AsyncSession = Depends(get_db)):
     email: str = payload.get("sub")
     user_id: str = payload.get("id")
     
-    result = await db.execute(select(models.User).where(models.User.id == user_id))
+    try:
+        parsed_user_id = uuid.UUID(user_id)
+    except ValueError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid user ID format",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+        
+    result = await db.execute(select(models.User).where(models.User.id == parsed_user_id))
     user = result.scalars().first()
     if user is None:
         raise HTTPException(

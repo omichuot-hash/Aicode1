@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 
 interface CharacterOption {
   id: string;
@@ -12,8 +12,21 @@ interface SpeakerMapModalProps {
   onClose: () => void;
   speakers: string[];
   characters: CharacterOption[];
-  onSave: (mapping: Record<string, string>) => void;
+  onSave: (mapping: Record<string, string>, colors: Record<string, string>) => void;
+  initialMapping?: Record<string, string>;
+  initialColors?: Record<string, string>;
 }
+
+const DEFAULT_COLORS = [
+  "#f59e0b", // Orange-Amber
+  "#10b981", // Emerald
+  "#3b82f6", // Blue
+  "#ec4899", // Pink
+  "#8b5cf6", // Violet
+  "#ef4444", // Red
+  "#06b6d4", // Cyan
+  "#14b8a6", // Teal
+];
 
 export const SpeakerMapModal: React.FC<SpeakerMapModalProps> = ({
   isOpen,
@@ -21,20 +34,45 @@ export const SpeakerMapModal: React.FC<SpeakerMapModalProps> = ({
   speakers,
   characters,
   onSave,
+  initialMapping = {},
+  initialColors = {},
 }) => {
-  const [selectedMap, setSelectedMap] = useState<Record<string, string>>({});
+  const [selectedMap, setSelectedMap] = useState<Record<string, string>>(initialMapping);
+  const [selectedColors, setSelectedColors] = useState<Record<string, string>>(initialColors);
+
+  // Sync state with props when modal opens
+  useEffect(() => {
+    if (isOpen) {
+      setSelectedMap(initialMapping);
+      
+      const newColors = { ...initialColors };
+      speakers.forEach((spk, idx) => {
+        if (!newColors[spk]) {
+          newColors[spk] = DEFAULT_COLORS[idx % DEFAULT_COLORS.length];
+        }
+      });
+      setSelectedColors(newColors);
+    }
+  }, [isOpen, speakers, initialMapping, initialColors]);
 
   if (!isOpen) return null;
 
-  const handleChange = (speaker: string, charId: string) => {
+  const handleCharChange = (speaker: string, charId: string) => {
     setSelectedMap((prev) => ({
       ...prev,
       [speaker]: charId,
     }));
   };
 
+  const handleColorChange = (speaker: string, color: string) => {
+    setSelectedColors((prev) => ({
+      ...prev,
+      [speaker]: color,
+    }));
+  };
+
   const handleSave = () => {
-    onSave(selectedMap);
+    onSave(selectedMap, selectedColors);
     onClose();
   };
 
@@ -60,7 +98,7 @@ export const SpeakerMapModal: React.FC<SpeakerMapModalProps> = ({
       <div
         className="glass-card"
         style={{
-          width: "480px",
+          width: "520px",
           padding: "24px",
           display: "flex",
           flexDirection: "column",
@@ -72,7 +110,7 @@ export const SpeakerMapModal: React.FC<SpeakerMapModalProps> = ({
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <h3 id="speaker-modal-title" style={{ fontSize: "16px", fontWeight: "600", margin: 0, color: "#fff" }}>
-            Assign Speaker Mappings (Diarization)
+            Assign Speaker Mappings & Colors
           </h3>
           <button
             onClick={onClose}
@@ -85,10 +123,10 @@ export const SpeakerMapModal: React.FC<SpeakerMapModalProps> = ({
         </div>
 
         <p style={{ fontSize: "12px", color: "rgba(255,255,255,0.45)", margin: 0 }}>
-          Automatically map speaker voices identified in audio tracks to your cast character IDs.
+          Map detected audio speaker voices to character casting profiles and assign distinct colors to organize timing tracks.
         </p>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: "12px", margin: "8px 0" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "12px", margin: "8px 0", maxHeight: "240px", overflowY: "auto" }}>
           {speakers.map((spk) => (
             <div
               key={spk}
@@ -100,16 +138,35 @@ export const SpeakerMapModal: React.FC<SpeakerMapModalProps> = ({
                 background: "rgba(255,255,255,0.02)",
                 border: "1px solid rgba(255,255,255,0.04)",
                 borderRadius: "6px",
+                gap: "8px"
               }}
             >
-              <span style={{ fontSize: "12px", fontWeight: "600", color: "var(--accent-primary)" }}>
-                🎙️ {spk}
-              </span>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <input
+                  type="color"
+                  value={selectedColors[spk] || "#ffffff"}
+                  onChange={(e) => handleColorChange(spk, e.target.value)}
+                  style={{
+                    width: "28px",
+                    height: "28px",
+                    border: "none",
+                    background: "transparent",
+                    cursor: "pointer",
+                    borderRadius: "4px",
+                    padding: 0
+                  }}
+                  aria-label={`Color mapping picker for ${spk}`}
+                />
+                <span style={{ fontSize: "12px", fontWeight: "600", color: selectedColors[spk] || "#fff" }}>
+                  🎙️ {spk}
+                </span>
+              </div>
+
               <select
                 className="glass-input"
                 style={{ width: "200px", padding: "5px", fontSize: "12px", background: "#1a1a24" }}
                 value={selectedMap[spk] || ""}
-                onChange={(e) => handleChange(spk, e.target.value)}
+                onChange={(e) => handleCharChange(spk, e.target.value)}
                 aria-label={`Character mapping for ${spk}`}
               >
                 <option value="">Unassigned (None)</option>
@@ -142,7 +199,7 @@ export const SpeakerMapModal: React.FC<SpeakerMapModalProps> = ({
             disabled={speakers.length === 0}
             className="glass-btn"
             style={{ padding: "8px 16px", fontSize: "12px" }}
-            aria-label="Apply speaker assignments"
+            aria-label="Apply speaker assignments and color maps"
           >
             Save Cast Assignments
           </button>

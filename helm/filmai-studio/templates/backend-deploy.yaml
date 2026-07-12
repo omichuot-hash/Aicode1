@@ -1,0 +1,28 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-backend
+  labels:
+    app: {{ .Release.Name }}-backend
+spec:
+  replicas: {{ .Values.replicaCount.backend }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-backend
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-backend
+    spec:
+      containers:
+        - name: orchestrator-backend
+          image: {{ .Values.image.backend }}
+          ports:
+            - containerPort: {{ .Values.service.backendPort }}
+          resources:
+            limits:
+              cpu: {{ .Values.resources.backend.limits.cpu | quote }}
+              memory: {{ .Values.resources.backend.limits.memory | quote }}
+            requests:
+              cpu: {{ .Values.resources.backend.requests.cpu | quote }}
+              memory: {{ .Values.resources.backend.requests.memory | quote }}

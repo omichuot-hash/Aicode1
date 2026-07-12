@@ -9,7 +9,7 @@ Control, we have a warning.
 00:00:04,500 --> 00:00:07,200
 Hatch is unlocked."""
     
-    parsed = subtitle_parser.parse_srt(srt_content)
+    parsed, warnings = subtitle_parser.parse_srt(srt_content)
     assert len(parsed) == 2
     assert parsed[0]["start_time_ms"] == 1120
     assert parsed[0]["end_time_ms"] == 3450
@@ -28,7 +28,7 @@ Control, we have a warning.
 00:00:04.500 --> 00:00:07.200
 Hatch is unlocked."""
     
-    parsed = subtitle_parser.parse_vtt(vtt_content)
+    parsed, warnings = subtitle_parser.parse_vtt(vtt_content)
     assert len(parsed) == 2
     assert parsed[0]["start_time_ms"] == 1120
     assert parsed[0]["end_time_ms"] == 3450
@@ -37,3 +37,4 @@ Hatch is unlocked."""
     assert parsed[1]["start_time_ms"] == 4500
     assert parsed[1]["end_time_ms"] == 7200
     assert parsed[1]["text"] == "Hatch is unlocked."
+

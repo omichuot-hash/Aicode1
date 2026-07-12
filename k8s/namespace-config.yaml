@@ -1,0 +1,28 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: filmai-prod
+  labels:
+    environment: production
+    managed-by: helm
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: filmai-environment-config
+  namespace: filmai-prod
+data:
+  REDIS_URL: "redis://redis-cluster-service:6379/0"
+  LOG_LEVEL: "INFO"
+  ENVIRONMENT: "production"
+  CDN_BASE_URL: "https://cdn.filmai-platform.internal"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: db-credentials
+  namespace: filmai-prod
+type: Opaque
+stringData:
+  database-url: "postgresql://postgres:REPLACE_IN_PRODUCTION@postgres-cluster-service:5432/filmai_studio_prod"
+  jwt-secret-key: "REPLACE_WITH_STRONG_SECRET_IN_PRODUCTION"

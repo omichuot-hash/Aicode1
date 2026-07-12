@@ -42,7 +42,7 @@ def test_lenient_srt_millisecond_padding():
 01:02:03.4 --> 01:02:05.15
 Line one dialogue text
 """
-    parsed = parse_srt(lenient_srt)
+    parsed, warnings = parse_srt(lenient_srt)
     assert len(parsed) == 1
     assert parsed[0]["start_time_ms"] == 3723400
     assert parsed[0]["end_time_ms"] == 3725150
@@ -50,20 +50,24 @@ Line one dialogue text
 
 
 def test_de_overlapping_logic():
-    overlapping_srt = """
-1
+    """Lenient mode: overlaps produce warnings but DO NOT mutate the original timestamps."""
+    overlapping_srt = """1
 00:00:01,000 --> 00:00:03,000
 First segment
+
 2
 00:00:02,000 --> 00:00:05,000
 Second segment
 """
-    parsed = parse_srt(overlapping_srt)
+    parsed, warnings = parse_srt(overlapping_srt, strict=False)
     assert len(parsed) == 2
+    # Original timestamps preserved — no auto-mutation in lenient mode
     assert parsed[0]["start_time_ms"] == 1000
     assert parsed[0]["end_time_ms"] == 3000
-    assert parsed[1]["start_time_ms"] == 3000
+    assert parsed[1]["start_time_ms"] == 2000
     assert parsed[1]["end_time_ms"] == 5000
+    # A warning must be emitted about the overlap
+    assert any("overlap" in w.lower() for w in warnings)
 
 
 def test_compilation_compilers():

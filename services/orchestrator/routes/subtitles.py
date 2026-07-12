@@ -38,9 +38,9 @@ async def parse_and_save_subtitles(
     upload_result = upload_service.handle_upload(raw_content, file.filename)
 
     if file.filename.endswith(".srt"):
-        parsed = subtitle_parser.parse_srt(content_str)
+        parsed, _warnings = subtitle_parser.parse_srt(content_str)
     elif file.filename.endswith(".vtt"):
-        parsed = subtitle_parser.parse_vtt(content_str)
+        parsed, _warnings = subtitle_parser.parse_vtt(content_str)
     else:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -438,4 +438,478 @@ async def trigger_subtitle_diarization(
     raise HTTPException(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         detail="Speaker diarization engine is currently unreachable."
+    )
+
+
+# ---------------------------------------------------------------------------
+# GET /subtitles/{id}/qc  — Run subtitle quality control analyzer checks
+# ---------------------------------------------------------------------------
+@router.get("/{id}/qc", response_model=schemas.QCReportResponse, status_code=status.HTTP_200_OK)
+async def run_subtitle_qc_check(
+    id: str,
+    current_user: models.User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Scan subtitle timeline cues for reading speed violations, gaps, and line overlaps."""
+    result = await db.execute(select(models.Subtitle).where(models.Subtitle.id == id))
+    subtitle = result.scalars().first()
+    if not subtitle:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Subtitle record not found"
+        )
+
+    warnings = []
+    cues = subtitle.timestamps_json or []
+
+    # Sort cues chronologically by start time just to verify sequence logic
+    sorted_cues = sorted(cues, key=lambda c: c.get("start_time_ms", 0))
+
+    for idx, cue in enumerate(sorted_cues):
+        start = cue.get("start_time_ms", 0)
+        end = cue.get("end_time_ms", 0)
+        text = cue.get("text", "")
+        duration_ms = end - start
+        duration_sec = duration_ms / 1000.0
+        cue_suggestions = []
+
+        # 1. Overlap & Gap Check against previous card
+        if idx > 0:
+            prev_cue = sorted_cues[idx - 1]
+            prev_end = prev_cue.get("end_time_ms", 0)
+            
+            if start < prev_end:
+                warnings.append(schemas.QCWarnItem(
+                    cue_index=idx,
+                    rule_type="overlap",
+                    message="This cue overlaps with the previous subtitle card",
+                    severity="error",
+                    suggestions=["Shift start time after previous cue's end time."]
+                ))
+            elif (start - prev_end) < 100:
+                warnings.append(schemas.QCWarnItem(
+                    cue_index=idx,
+                    rule_type="min_gap",
+                    message="Gap between subtitles is less than 100ms",
+                    severity="warning",
+                    suggestions=["Apply standard 100ms timing cushion gap."]
+                ))
+
+        # 2. Reading Speed Checks (CPS & WPM)
+        if duration_sec > 0.0:
+            char_count = len(text)
+            cps = char_count / duration_sec
+            if cps > 20.0:
+                warnings.append(schemas.QCWarnItem(
+                    cue_index=idx,
+                    rule_type="high_cps",
+                    message=f"Reading speed is too high: {cps:.1f} Characters Per Second (limit: 20)",
+                    severity="error",
+                    suggestions=["Shorten text phrasing or extend card duration."]
+                ))
+            
+            word_count = len(text.split())
+            wpm = word_count / (duration_sec / 60.0)
+            if wpm > 200.0:
+                warnings.append(schemas.QCWarnItem(
+                    cue_index=idx,
+                    rule_type="high_wpm",
+                    message=f"Reading speed exceeds limits: {wpm:.1f} Words Per Minute",
+                    severity="warning",
+                    suggestions=["Split text into multiple timing cards."]
+                ))
+
+        # 3. Character Limits & Line Length Warnings
+        lines = text.split("\n")
+        lines_count = len(lines)
+        if lines_count > 2:
+            warnings.append(schemas.QCWarnItem(
+                cue_index=idx,
+                rule_type="line_count",
+                message=f"Subtitle has too many lines ({lines_count}). Limit: 2 lines",
+                severity="warning",
+                suggestions=["Merge or split line text strings."]
+            ))
+
+        for l_idx, line in enumerate(lines):
+            if len(line) > 42:
+                # Add auto line break suggestion indexing pointers
+                suggested = ""
+                if lines_count == 1:
+                    # Suggest a semantic split middle break point
+                    words = line.split(" ")
+                    if len(words) >= 2:
+                        mid = len(line) // 2
+                        best_space_idx = -1
+                        min_diff = float("inf")
+                        curr_idx = 0
+                        for w in words[:-1]:
+                            curr_idx += len(w)
+                            diff = abs(curr_idx - mid)
+                            if diff < min_diff:
+                                min_diff = diff
+                                best_space_idx = curr_idx
+                            curr_idx += 1
+                        if best_space_idx != -1:
+                            suggested = line[:best_space_idx] + "\n" + line[best_space_idx+1:]
+                
+                msg = f"Line {l_idx + 1} exceeds 42 characters limit."
+                sugs = [f"Split line: '{suggested}'"] if suggested else ["Break line at word space."]
+                warnings.append(schemas.QCWarnItem(
+                    cue_index=idx,
+                    rule_type="line_length_excess",
+                    message=msg,
+                    severity="warning",
+                    suggestions=sugs
+                ))
+
+    # Calculate mock AI translation quality metrics consistency score
+    # Higher score if character counts look reasonable, subtract minor penalty for alerts count
+    alerts_penalty = min(len(warnings) * 2.0, 20.0)
+    final_score = max(100.0 - alerts_penalty, 80.0)
+
+    return schemas.QCReportResponse(
+        subtitle_id=id,
+        warning_count=len(warnings),
+        warnings_list=warnings,
+        translation_quality_score=final_score
+    )
+
+
+# ---------------------------------------------------------------------------
+# GET /subtitles/{id}/auto-split  — Fetch auto-split text formatting options
+# ---------------------------------------------------------------------------
+@router.get("/{id}/auto-split", response_model=schemas.AutoSplitResponse, status_code=status.HTTP_200_OK)
+async def run_auto_split_suggestions(
+    id: str,
+    current_user: models.User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Scan subtitle timelines and suggest semantic breaks for cards exceeding length guidelines."""
+    result = await db.execute(select(models.Subtitle).where(models.Subtitle.id == id))
+    subtitle = result.scalars().first()
+    if not subtitle:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Subtitle record not found"
+        )
+
+    suggestions = []
+    cues = subtitle.timestamps_json or []
+
+    for idx, cue in enumerate(cues):
+        text = cue.get("text", "")
+        # Suggest splits for cards exceeding 40 chars without existing line breaks
+        if len(text) > 40 and "\n" not in text:
+            words = text.split(" ")
+            if len(words) >= 2:
+                mid = len(text) // 2
+                best_space_idx = -1
+                min_diff = float("inf")
+                curr_idx = 0
+                for w in words[:-1]:
+                    curr_idx += len(w)
+                    diff = abs(curr_idx - mid)
+                    if diff < min_diff:
+                        min_diff = diff
+                        best_space_idx = curr_idx
+                    curr_idx += 1
+                if best_space_idx != -1:
+                    suggested = text[:best_space_idx] + "\n" + text[best_space_idx+1:]
+                    suggestions.append(schemas.AutoSplitSuggestion(
+                        cue_index=idx,
+                        original_text=text,
+                        suggested_text=suggested
+                    ))
+
+    return schemas.AutoSplitResponse(
+        subtitle_id=id,
+        suggestions=suggestions
+    )
+
+
+# ---------------------------------------------------------------------------
+# POST /projects/{project_id}/subtitles/import  — Import subtitle track
+# ---------------------------------------------------------------------------
+@router.post("/projects/{project_id}/subtitles/import", status_code=status.HTTP_201_CREATED)
+async def import_project_subtitle(
+    project_id: str,
+    language_code: str = "zh-CN",
+    file: UploadFile = File(...),
+    current_user: models.User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    # Verify project exists
+    proj_res = await db.execute(select(models.Project).where(models.Project.id == project_id))
+    project = proj_res.scalars().first()
+    if not project:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+
+    # Authorize: Check if user is a member of the workspace owning the project
+    member_res = await db.execute(
+        select(models.WorkspaceMember)
+        .where(
+            models.WorkspaceMember.workspace_id == project.workspace_id,
+            models.WorkspaceMember.user_id == current_user.id
+        )
+    )
+    if not member_res.scalars().first():
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied to this project.")
+
+    raw_content = await file.read()
+    
+    # Run upload service validations (subtitle-specific: only .srt/.vtt, 10MB max)
+    try:
+        if len(raw_content) > 10 * 1024 * 1024:
+            raise ValueError("File size exceeds the 10MB subtitle limit.")
+        upload_result = upload_service.handle_upload(
+            raw_content, file.filename,
+            allowed_extensions=(".srt", ".vtt")
+        )
+    except Exception as ex:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(ex))
+
+    # Validate UTF-8 encoding before parsing
+    try:
+        content_str = raw_content.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="File encoding is not valid UTF-8.")
+    try:
+        if file.filename.endswith(".srt"):
+            parsed, warnings = subtitle_parser.parse_srt(content_str, strict=False)
+        elif file.filename.endswith(".vtt"):
+            parsed, warnings = subtitle_parser.parse_vtt(content_str, strict=False)
+        else:
+            raise ValueError("Unsupported format.")
+    except Exception as pe:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Parse Failed: {str(pe)}")
+
+    # Locate or create default Scene and VideoClip
+    scene_res = await db.execute(select(models.Scene).where(models.Scene.project_id == project_id))
+    scene = scene_res.scalars().first()
+    if not scene:
+        scene = models.Scene(project_id=project_id, scene_number=1, title="Default Imported Scene")
+        db.add(scene)
+        await db.flush()
+
+    clip_res = await db.execute(select(models.VideoClip).where(models.VideoClip.scene_id == scene.id))
+    clip = clip_res.scalars().first()
+    if not clip:
+        clip = models.VideoClip(scene_id=scene.id, sequence_order=1, prompt="Default import prompt", status="completed")
+        db.add(clip)
+        await db.flush()
+
+    # Create Subtitle track
+    new_subtitles = models.Subtitle(
+        video_clip_id=clip.id,
+        language_code=language_code,
+        srt_content=content_str,
+        vtt_content=content_str,
+        timestamps_json=[
+            {
+                "sequence": c["sequence"],
+                "start_time_ms": c["start_time_ms"],
+                "end_time_ms": c["end_time_ms"],
+                "text": c["text"],
+                "translated_text": "",
+                "status": "pending",
+                "speaker": "",
+                "confidence": 1.0
+            }
+            for c in parsed
+        ]
+    )
+    db.add(new_subtitles)
+    await db.commit()
+    await db.refresh(new_subtitles)
+
+    return {
+        "track_id": str(new_subtitles.id),
+        "filename": file.filename,
+        "cue_count": len(parsed),
+        "warnings": warnings
+    }
+
+# ---------------------------------------------------------------------------
+# GET /projects/{project_id}/subtitles  — List project subtitle tracks
+# ---------------------------------------------------------------------------
+@router.get("/projects/{project_id}/subtitles", status_code=status.HTTP_200_OK)
+async def list_project_subtitles(
+    project_id: str,
+    current_user: models.User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    # Verify project & auth
+    proj_res = await db.execute(select(models.Project).where(models.Project.id == project_id))
+    project = proj_res.scalars().first()
+    if not project:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Project not found")
+
+    member_res = await db.execute(
+        select(models.WorkspaceMember)
+        .where(
+            models.WorkspaceMember.workspace_id == project.workspace_id,
+            models.WorkspaceMember.user_id == current_user.id
+        )
+    )
+    if not member_res.scalars().first():
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied.")
+
+    # Find tracks associated with the project's scenes and clips
+    tracks_res = await db.execute(
+        select(models.Subtitle)
+        .join(models.VideoClip, models.Subtitle.video_clip_id == models.VideoClip.id)
+        .join(models.Scene, models.VideoClip.scene_id == models.Scene.id)
+        .where(models.Scene.project_id == project_id)
+    )
+    tracks = tracks_res.scalars().all()
+    return [
+        {
+            "id": str(t.id),
+            "language_code": t.language_code,
+            "cue_count": len(t.timestamps_json or []),
+            "created_at": t.created_at
+        }
+        for t in tracks
+    ]
+
+# ---------------------------------------------------------------------------
+# GET /subtitles/{track_id}/cues  — Retrieve cues inside a track
+# ---------------------------------------------------------------------------
+@router.get("/{track_id}/cues", status_code=status.HTTP_200_OK)
+async def get_track_cues(
+    track_id: str,
+    current_user: models.User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    result = await db.execute(select(models.Subtitle).where(models.Subtitle.id == track_id))
+    subtitle = result.scalars().first()
+    if not subtitle:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Subtitle track not found")
+
+    # Authorize workspace membership
+    clip_res = await db.execute(
+        select(models.VideoClip)
+        .join(models.Scene, models.VideoClip.scene_id == models.Scene.id)
+        .join(models.Project, models.Scene.project_id == models.Project.id)
+        .where(models.VideoClip.id == subtitle.video_clip_id)
+    )
+    clip = clip_res.scalars().first()
+    if clip:
+        proj_res = await db.execute(select(models.Project).where(models.Project.id == clip.scene.project_id))
+        project = proj_res.scalars().first()
+        if project:
+            m_res = await db.execute(
+                select(models.WorkspaceMember)
+                .where(
+                    models.WorkspaceMember.workspace_id == project.workspace_id,
+                    models.WorkspaceMember.user_id == current_user.id
+                )
+            )
+            if not m_res.scalars().first():
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied.")
+
+    cues = subtitle.timestamps_json or []
+    cues_with_ids = []
+    for idx, c in enumerate(cues):
+        cues_with_ids.append({
+            "id": c.get("id", str(idx)),
+            "sequence": c.get("sequence", idx + 1),
+            "start_time_ms": c["start_time_ms"],
+            "end_time_ms": c["end_time_ms"],
+            "text": c.get("text", c.get("source_text", "")),
+            "translated_text": c.get("translated_text", ""),
+            "status": c.get("status", "pending"),
+            "speaker": c.get("speaker", ""),
+            "confidence": c.get("confidence", 1.0)
+        })
+    return cues_with_ids
+
+# ---------------------------------------------------------------------------
+# PATCH /subtitles/{track_id}/cues/{cue_id}  — Update a single cue (for translation edit)
+# ---------------------------------------------------------------------------
+@router.patch("/{track_id}/cues/{cue_id}", status_code=status.HTTP_200_OK)
+async def patch_subtitle_cue(
+    track_id: str,
+    cue_id: str,
+    body: schemas.SubtitleCuePatch,
+    current_user: models.User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    result = await db.execute(select(models.Subtitle).where(models.Subtitle.id == track_id))
+    subtitle = result.scalars().first()
+    if not subtitle:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Subtitle track not found")
+
+    cues = list(subtitle.timestamps_json or [])
+    
+    target_idx = -1
+    for idx, c in enumerate(cues):
+        if c.get("id") == cue_id or str(idx) == cue_id:
+            target_idx = idx
+            break
+
+    if target_idx == -1:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cue not found.")
+
+    target_cue = cues[target_idx]
+    
+    if body.translated_text is not None:
+        target_cue["translated_text"] = body.translated_text
+        target_cue["status"] = "translated"
+    if body.status is not None:
+        target_cue["status"] = body.status
+    if body.speaker is not None:
+        target_cue["speaker"] = body.speaker
+    if body.start_time_ms is not None:
+        target_cue["start_time_ms"] = body.start_time_ms
+    if body.end_time_ms is not None:
+        target_cue["end_time_ms"] = body.end_time_ms
+    if body.text is not None:
+        target_cue["text"] = body.text
+
+    cues[target_idx] = target_cue
+    subtitle.timestamps_json = cues
+    await db.commit()
+    return {"status": "success", "cue": target_cue}
+
+# ---------------------------------------------------------------------------
+# POST /subtitles/{track_id}/export  — Export subtitles
+# ---------------------------------------------------------------------------
+@router.post("/{track_id}/export", status_code=status.HTTP_200_OK)
+async def export_track_to_file(
+    track_id: str,
+    format: str = Query("srt", pattern="^(srt|vtt|ass)$"),
+    current_user: models.User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    result = await db.execute(select(models.Subtitle).where(models.Subtitle.id == track_id))
+    subtitle = result.scalars().first()
+    if not subtitle:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Subtitle not found")
+
+    cues = subtitle.timestamps_json or []
+    cards = []
+    for c in cues:
+        cards.append({
+            "sequence": c.get("sequence"),
+            "start_time_ms": c["start_time_ms"],
+            "end_time_ms": c["end_time_ms"],
+            "text": c.get("translated_text") or c.get("text", "")
+        })
+
+    if format.lower() == "srt":
+        compiled = subtitle_parser.compile_to_srt(cards)
+        filename = f"export_{track_id}.srt"
+    elif format.lower() == "vtt":
+        compiled = subtitle_parser.compile_to_vtt(cards)
+        filename = f"export_{track_id}.vtt"
+    else:
+        compiled = subtitle_parser.compile_to_ass(cards)
+        filename = f"export_{track_id}.ass"
+
+    return Response(
+        content=compiled,
+        media_type="text/plain",
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
     )

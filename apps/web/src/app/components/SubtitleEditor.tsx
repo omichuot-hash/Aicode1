@@ -23,6 +23,8 @@ interface SubtitleEditorProps {
   onSave: (cards: SubtitleCard[]) => void;
   /** Called after every committed state change (drag, type, delete, etc.) */
   onUpdateCards: (cards: SubtitleCard[]) => void;
+  diarizedSegments?: Array<{ speaker: string; start_time_ms: number; end_time_ms: number }>;
+  speakerColors?: Record<string, string>;
 }
 
 const CARD_HEIGHT = 52; // px — fixed row height for virtual scroll
@@ -58,6 +60,8 @@ export const SubtitleEditor: React.FC<SubtitleEditorProps> = ({
   subtitleId,
   onSave,
   onUpdateCards,
+  diarizedSegments = [],
+  speakerColors = {},
 }) => {
   // ── History / undo-redo ──────────────────────────────────────────────────
   const { cards, push, undo, redo, reset, canUndo, canRedo } =
@@ -651,6 +655,26 @@ export const SubtitleEditor: React.FC<SubtitleEditorProps> = ({
             const i = visibleStart + relIdx;
             const isMatch = matchIndices.includes(i);
             const isLocked = lockedByOthers[i] !== undefined;
+
+            // Real-time quality & readability analytics
+            const durationMs = card.end_time_ms - card.start_time_ms;
+            const durationSec = durationMs / 1000.0;
+            const charCount = card.text.length;
+            const cps = durationSec > 0 ? charCount / durationSec : 0;
+            const wordsCount = card.text.trim().split(/\s+/).filter(Boolean).length;
+            const wpm = durationSec > 0 ? (wordsCount / durationSec) * 60 : 0;
+
+            // Sequence checks against previous index
+            const isOverlapping = i > 0 && card.start_time_ms < liveValues[i - 1].end_time_ms;
+            const isShortGap = i > 0 && !isOverlapping && (card.start_time_ms - liveValues[i - 1].end_time_ms) < 100;
+
+            // Speaker assignments
+            const cardCenter = (card.start_time_ms + card.end_time_ms) / 2;
+            const segment = diarizedSegments?.find(
+              (s) => cardCenter >= s.start_time_ms && cardCenter <= s.end_time_ms
+            );
+            const speakerColor = segment ? speakerColors?.[segment.speaker] || "rgba(255,255,255,0.7)" : "rgba(255,255,255,0.7)";
+
             return (
               <div
                 key={i}
@@ -675,7 +699,13 @@ export const SubtitleEditor: React.FC<SubtitleEditorProps> = ({
                 <input
                   type="number"
                   className="glass-input"
-                  style={{ width: "80px", padding: "5px 6px", fontSize: "12px", opacity: isLocked ? 0.5 : 1 }}
+                  style={{
+                    width: "80px",
+                    padding: "5px 6px",
+                    fontSize: "12px",
+                    opacity: isLocked ? 0.5 : 1,
+                    border: isOverlapping ? "1px solid rgba(239,68,68,0.5)" : undefined
+                  }}
                   value={card.start_time_ms}
                   disabled={isLocked}
                   onFocus={() => handleFocusCard(i)}
@@ -704,7 +734,13 @@ export const SubtitleEditor: React.FC<SubtitleEditorProps> = ({
                 <input
                   type="text"
                   className="glass-input"
-                  style={{ flex: 1, padding: "5px 6px", fontSize: "12px", opacity: isLocked ? 0.5 : 1 }}
+                  style={{
+                    flex: 1,
+                    padding: "5px 6px",
+                    fontSize: "12px",
+                    opacity: isLocked ? 0.5 : 1,
+                    borderLeft: segment ? `3px solid ${speakerColor}` : undefined
+                  }}
                   value={card.text}
                   disabled={isLocked}
                   onFocus={() => handleFocusCard(i)}
@@ -715,6 +751,65 @@ export const SubtitleEditor: React.FC<SubtitleEditorProps> = ({
                   }}
                   aria-label={`Card ${i + 1} subtitle text`}
                 />
+                
+                {/* Speaker indicator badge */}
+                {segment && (
+                  <span
+                    style={{
+                      fontSize: "9px",
+                      fontWeight: "600",
+                      padding: "2px 6px",
+                      borderRadius: "3px",
+                      background: `${speakerColor}22`,
+                      color: speakerColor,
+                      border: `1px solid ${speakerColor}55`,
+                      whiteSpace: "nowrap",
+                      flexShrink: 0
+                    }}
+                    title={`Assigned Speaker: ${segment.speaker}`}
+                  >
+                    👤 {segment.speaker}
+                  </span>
+                )}
+
+                {/* Overlap & short gap warnings */}
+                {(isOverlapping || isShortGap) && (
+                  <span
+                    style={{
+                      fontSize: "10px",
+                      fontWeight: "600",
+                      padding: "3px 6px",
+                      borderRadius: "4px",
+                      background: isOverlapping ? "rgba(239, 68, 68, 0.2)" : "rgba(245, 158, 11, 0.15)",
+                      color: isOverlapping ? "#f87171" : "#fbbf24",
+                      border: isOverlapping ? "1px solid rgba(239, 68, 68, 0.4)" : "1px solid rgba(245, 158, 11, 0.3)",
+                      whiteSpace: "nowrap",
+                      flexShrink: 0
+                    }}
+                    title={isOverlapping ? "Time overlap with previous card" : "Short gap (< 100ms)"}
+                  >
+                    {isOverlapping ? "Overlap 🚨" : "Gap ⚠️"}
+                  </span>
+                )}
+
+                {/* CPS speedometer warning indicator badge */}
+                <span
+                  style={{
+                    fontSize: "10px",
+                    fontWeight: "600",
+                    padding: "3px 6px",
+                    borderRadius: "4px",
+                    background: cps > 20 ? "rgba(239, 68, 68, 0.15)" : cps > 16 ? "rgba(245, 158, 11, 0.15)" : "rgba(16, 185, 129, 0.12)",
+                    color: cps > 20 ? "#f87171" : cps > 16 ? "#fbbf24" : "#34d399",
+                    border: cps > 20 ? "1px solid rgba(239, 68, 68, 0.3)" : cps > 16 ? "1px solid rgba(245, 158, 11, 0.3)" : "1px solid rgba(16, 185, 129, 0.2)",
+                    flexShrink: 0,
+                    minWidth: "62px",
+                    textAlign: "center"
+                  }}
+                  title={`CPS: ${cps.toFixed(1)} | WPM: ${wpm.toFixed(0)}`}
+                >
+                  {cps.toFixed(1)} CPS
+                </span>
                 {isLocked && (
                   <span
                     style={{ fontSize: "11px", color: "var(--accent-error)", flexShrink: 0 }}

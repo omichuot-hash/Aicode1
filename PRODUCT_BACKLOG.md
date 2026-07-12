@@ -1,79 +1,52 @@
-# Product Backlog: FilmAI Studio SaaS Platform
+# Product Backlog: FilmAI Studio Enterprise Subtitle & Film SaaS
 
-This backlog indexes all identified feature items required to elevate FilmAI Studio into a production-ready enterprise filmmaking platform.
-
----
-
-## 1. Critical Backlog Items
-
-### 1.1 Timeline Studio: Multitrack Canvas Sequencer
-- **Description:** Build a chronological timeline editor containing parallel tracks for video shots, dialogue audio tracks, background music tracks, and subtitle tracks.
-- **Components Affected:** `apps/web/src/app/components/subtitles/SubtitleTimeline.tsx`, `packages/ui`
-- **Implementation Complexity:** High
-- **Target Release:** Sprint 6
-
-### 1.2 Render Engine: Split-and-Stitch Parallel Renders
-- **Description:** Implement a parallel compositor that splits the active timeline tracks by scene, renders video segments concurrently on different workers, and stitches them using FFmpeg.
-- **Components Affected:** `services/orchestrator/ffmpeg_pipeline.py`, `services/orchestrator/tasks/composition.py`
-- **Implementation Complexity:** Medium-High
-- **Target Release:** Sprint 6.5
-
-### 1.3 Media Diffusion: Image & Video Diffusion Studios
-- **Description:** Connect adapters to external Fal.ai / SDXL APIs and local diffusion models. Support seed lock retention to enforce character face consistency.
-- **Components Affected:** `services/video-render`, `apps/web/src/app/page.tsx`
-- **Implementation Complexity:** High
-- **Target Release:** Sprint 7
-
-### 1.4 Asset Library: S3 Multi-Tenant Cataloging
-- **Description:** Catalog uploaded and generated media items with absolute workspace tenant borders, format index parsing, and metadata database tags.
-- **Components Affected:** `services/orchestrator/routes/assets.py`, `packages/db/src/schema.ts`
-- **Implementation Complexity:** Medium
-- **Target Release:** Sprint 7.5
+This backlog catalogs all feature items required to build the world's most complete AI Film Studio, prioritising the enterprise subtitle system before transitioning to image and video diffusion.
 
 ---
 
-## 2. High Priority Backlog Items
+## 1. Critical Backlog Items: Subtitle Studio Enterprise
 
-### 2.1 Character Studio: Cast Vector Profiles & Voice Presets
-- **Description:** Extend character records to save facial vector embeddings (for image consistency) and emotional preset configurations (for XTTS dialog generation).
-- **Components Affected:** `services/voice-engine/cloning.py`, `packages/db/src/schema.ts`
-- **Implementation Complexity:** Medium
-- **Target Release:** Sprint 8
+### 1.1 Analytics & Quality Assurance (Sprint 7)
+- **CPS/WPM Analyzer:** Calculate Characters Per Second (CPS) and Words Per Minute (WPM) speed thresholds to indicate reading pacing safety guidelines.
+- **Reading Speed Analyzer:** Track color-coded warning icons (red/green) if captions exceed read speed constraints.
+- **QC Checker Engine:** Auto-scan cues for grammar, profanity, text overlapping, and minimum/maximum timing gaps.
+- **Speaker Color Mapping:** Auto-assign unique subtitle text colors based on identified speaker tags.
 
-### 2.2 Prompt Studio: Camera Transitions DSL & Versioning
-- **Description:** Standardize visual slugline modifiers using YAML templates storing settings for camera angles, transitions, and genre elements.
-- **Components Affected:** `packages/agent-sdk`, `prompts/`
-- **Implementation Complexity:** Medium
-- **Target Release:** Sprint 8.5
+### 1.2 Advanced Editing Tools (Sprint 8)
+- **Ripple Editing:** Shift subsequent cue timings automatically when a preceding subtitle's duration expands or shrinks.
+- **Regex Find/Replace:** Global regex searches across active tracks.
+- **Batch Editing:** Group text shifts, casing changes, or bulk glossary applications.
+- **Keyboard Shortcuts:** Support timeline navigation, cursor skips, locking/unlocking, and playhead pauses.
+- **Undo/Redo History:** Track local editing states.
+- **Auto Save:** Periodically commit active cue changes to the local cache.
 
-### 2.3 Subtitle Pro: AI Context-Aware Translations & Comparative Views
-- **Description:** Optimize subtitle translations by passing visual prompts and character settings to LLMs. Display comparisons side-by-side.
-- **Components Affected:** `apps/web/src/app/components/subtitles/SubtitleEditor.tsx`, `services/orchestrator/routes/translation.py`
-- **Implementation Complexity:** Medium
-- **Target Release:** Sprint 9
-
----
-
-## 3. Medium Priority Backlog Items
-
-### 3.1 Workflow Engine: Visual DAG Pipeline Scheduler
-- **Description:** Build a graph automation scheduler allowing workspaces to execute custom DAG steps.
-- **Components Affected:** `services/orchestrator/infrastructure/queue_engine.py`
-- **Implementation Complexity:** High
-- **Target Release:** Sprint 9.5
-
-### 3.2 Plugin Marketplace: Sandboxed Sidecar Registrations
-- **Description:** Add third-party tool registers via UNIX sockets or WASM process sandboxes.
-- **Components Affected:** `packages/agent-sdk`, `services/orchestrator/routes/plugins.py`
-- **Implementation Complexity:** High
-- **Target Release:** Sprint 10
+### 1.3 Translation Agents & Compare (Sprint 9)
+- **AI Context-Aware Translation:** Pass scene settings, sluglines, and character profiles to LLM prompts for visual accuracy.
+- **Subtitle Compare Column View:** Compare original translation alongside multiple routing options (Gemini vs Claude vs DeepL).
+- **Version History & Rollbacks:** Subtitle track revisions audit ledger.
 
 ---
 
-## 4. Nice to Have Backlog Items
+## 2. High Priority Backlog Items: Creative Studios & Assets
 
-### 4.1 Enterprise Integrations: SAML SSO & SCIM Directory Sync
-- **Description:** Standardize enterprise identity validation and automated membership controls.
-- **Components Affected:** `services/orchestrator/routes/auth.py`
-- **Implementation Complexity:** Medium
-- **Target Release:** Sprint 10.5
+### 2.1 Asset Library & Media Manager (Sprint 10)
+- **S3 Tenant Ingestion:** minio S3 file transfers cataloging.
+- **Metadata Transcoding:** Extract media metadata, resolution profiles, and durations.
+
+### 2.2 Story Studio Screenplay Ingestion (Sprint 10.5)
+- **Fountain visual editor:** Render professional screenplay layouts directly from Fountain parse sluglines.
+
+### 2.3 Character & Prompt Studio Profiles (Sprint 11)
+- **Face visual seed locks:** Lock generation parameters for character consistency.
+- **Emotional TTS preset controls:** Sliders for XTTS configurations.
+
+---
+
+## 3. Medium Priority Backlog Items: Video Diffusion & Render
+
+### 3.1 Image & Video Diffusion Studios (Sprint 12)
+- **Fal.ai & SDXL adapters:** Render storyboards from script prompts.
+- **Video Motion compilers:** Silent shot generation adapters.
+
+### 3.2 Parallel Render Engine (Sprint 12.5)
+- **Split-and-Stitch composition:** Concurrent scene composition and FFmpeg concatenation.

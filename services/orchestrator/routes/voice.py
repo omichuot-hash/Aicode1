@@ -1,4 +1,4 @@
-from typing import List, Dict
+from typing import List, Dict, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
@@ -13,12 +13,66 @@ router = APIRouter(tags=["Voice Studio & TTS"])
 async def list_system_voices(
     current_user: models.User = Depends(get_current_user)
 ):
-    # Mock system voices library catalog presets
+    # Mock system voices library catalog presets across multiple providers
     return [
-        {"voice_profile_id": "sys_aurora", "name": "Aurora Cinematic", "gender": "Female", "tags": ["calm", "narrator"]},
-        {"voice_profile_id": "sys_boreas", "name": "Boreas Deep Voice", "gender": "Male", "tags": ["gravelly", "dramatic"]},
-        {"voice_profile_id": "sys_zephyr", "name": "Zephyr Action", "gender": "Male", "tags": ["energetic", "heroic"]}
+        {"voice_profile_id": "sys_aurora", "name": "Aurora Cinematic (ElevenLabs)", "gender": "Female", "tags": ["calm", "narrator"], "provider": "elevenlabs"},
+        {"voice_profile_id": "sys_boreas", "name": "Boreas Deep (Fish Speech)", "gender": "Male", "tags": ["gravelly", "dramatic"], "provider": "fish_speech"},
+        {"voice_profile_id": "sys_zephyr", "name": "Zephyr Action (XTTS)", "gender": "Male", "tags": ["energetic", "heroic"], "provider": "xtts"},
+        {"voice_profile_id": "sys_cosy", "name": "Cosy Voice Whisper", "gender": "Female", "tags": ["whispering", "soft"], "provider": "cosy_voice"},
+        {"voice_profile_id": "sys_open", "name": "OpenVoice Talk", "gender": "Male", "tags": ["narrative"], "provider": "open_voice"}
     ]
+
+from pydantic import BaseModel
+
+class BatchVoiceItem(BaseModel):
+    character_id: str
+    text: str
+    pitch: Optional[float] = 1.0
+    speed: Optional[float] = 1.0
+    emotion: Optional[str] = "neutral"
+    pause_ms: Optional[int] = 0
+    provider: Optional[str] = "elevenlabs"
+
+class BatchVoiceRequest(BaseModel):
+    scene_id: str
+    items: List[BatchVoiceItem]
+
+@router.post("/tts/batch-generate", status_code=status.HTTP_201_CREATED)
+async def batch_generate_speech(
+    payload: BatchVoiceRequest,
+    current_user: models.User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Voice Studio Batch generator: processes multiple audio cue lines in parallel."""
+    generated_tracks = []
+    
+    for idx, item in enumerate(payload.items):
+        mock_id = uuid.uuid4()
+        mock_url = f"https://storage.googleapis.com/filmai-assets/voice_{idx}_{mock_id.hex[:6]}.wav"
+        
+        # Instantiate AudioTrack
+        track = models.AudioTrack(
+            scene_id=payload.scene_id,
+            character_id=item.character_id,
+            track_type="dialogue",
+            file_url=mock_url,
+            duration_seconds=3.5, # mock duration
+            transcript=item.text,
+            status="completed"
+        )
+        db.add(track)
+        generated_tracks.append({
+            "track_id": str(mock_id),
+            "file_url": mock_url,
+            "text": item.text
+        })
+        
+    await db.commit()
+    return {
+        "status": "success",
+        "processed_count": len(payload.items),
+        "tracks": generated_tracks
+    }
 
 @router.post("/characters/{id}/voice-sample", status_code=status.HTTP_201_CREATED)
 async def upload_voice_clone_sample(

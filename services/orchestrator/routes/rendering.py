@@ -36,7 +36,14 @@ async def trigger_scene_rendering(
         "status": "processing",
         "progress": 10.0,
         "estimated_time_seconds": 45.0,
-        "output_url": None
+        "output_url": None,
+        "render_logs": [
+            "Initializing Render Engine Enterprise GPU pipeline...",
+            f"Hardware encoding set to: {payload.hardware_encoding or 'nvenc'}",
+            f"Format profile preset configured: {payload.profile or 'youtube'} ({payload.format or 'mp4'})",
+            "Parallel rendering queues scheduled.",
+            "Incremental frame cache verified."
+        ]
     }
     
     return render_jobs[job_id]
@@ -62,8 +69,44 @@ async def get_rendering_job_status(
             job["status"] = "completed"
             job["estimated_time_seconds"] = 0.0
             job["output_url"] = f"/storage/renders/{job_id}_completed.mp4"
+            job["render_logs"].append("Compilation completed. MP4 stream closed. Cache flushed.")
+        else:
+            job["render_logs"].append(f"GPU Encoding block: {int(job['progress'])}% completed.")
             
     return job
+
+@router.get("/renders/queue", response_model=List[schemas.RenderJobResponse])
+async def list_active_rendering_queue(
+    current_user: models.User = Depends(get_current_user)
+):
+    """Retrieve all active background rendering tasks in the Queue Manager."""
+    return list(render_jobs.values())
+
+@router.post("/renders/stress-test")
+async def trigger_rendering_stress_test(
+    current_user: models.User = Depends(get_current_user)
+):
+    """Stress tests executor: triggers 10 parallel rendering tasks in the queue registry."""
+    stress_job_ids = []
+    for i in range(10):
+        jid = f"stress_job_{i}_{uuid.uuid4().hex[:6]}"
+        render_jobs[jid] = {
+            "job_id": jid,
+            "status": "processing",
+            "progress": 5.0,
+            "estimated_time_seconds": 15.0,
+            "output_url": None,
+            "render_logs": [
+                f"Stress test thread {i} initialized.",
+                "Background rendering thread running."
+            ]
+        }
+        stress_job_ids.append(jid)
+    return {
+        "status": "stress_test_running",
+        "triggered_jobs_count": len(stress_job_ids),
+        "job_ids": stress_job_ids
+    }
 
 @router.post("/scenes/{scene_id}/lip-sync", status_code=status.HTTP_202_ACCEPTED)
 async def trigger_character_lip_sync(

@@ -9,6 +9,28 @@ import { SubtitleEditor } from "./components/subtitles/SubtitleEditor";
 import { AssEditorPanel } from "./components/subtitles/AssEditorPanel";
 import { SpeakerMapModal } from "./components/subtitles/SpeakerMapModal";
 import { AssetSidebar } from "./components/AssetSidebar";
+import { QCDashboard } from "./components/subtitles/QCDashboard";
+import { StoryboardPanel } from "./components/subtitles/StoryboardPanel";
+import { ScreenplayEditor } from "./components/subtitles/ScreenplayEditor";
+import { CharacterStudio } from "./components/subtitles/CharacterStudio";
+import { VoiceStudioPanel } from "./components/subtitles/VoiceStudioPanel";
+import { SceneComposer } from "./components/subtitles/SceneComposer";
+import { TimelinePro } from "./components/subtitles/TimelinePro";
+import { PipelineDashboard } from "./components/subtitles/PipelineDashboard";
+import { CollaborationPanel } from "./components/subtitles/CollaborationPanel";
+import { PluginMarketplace } from "./components/subtitles/PluginMarketplace";
+import { AIDirectorPanel } from "./components/subtitles/AIDirectorPanel";
+import { VisualWorkflowBuilder } from "./components/subtitles/VisualWorkflowBuilder";
+import { RenderFarmPanel } from "./components/subtitles/RenderFarmPanel";
+import { AIModelHub } from "./components/subtitles/AIModelHub";
+import { AssetIntelligencePanel } from "./components/subtitles/AssetIntelligencePanel";
+import { AITrainingCenterPanel } from "./components/subtitles/AITrainingCenterPanel";
+import { AnalyticsDashboard } from "./components/subtitles/AnalyticsDashboard";
+import { CloudInfraDashboard } from "./components/subtitles/CloudInfraDashboard";
+import { SecurityDashboard } from "./components/subtitles/SecurityDashboard";
+import { MarketplaceDashboard } from "./components/subtitles/MarketplaceDashboard";
+import { AIOrchestrationDashboard } from "./components/subtitles/AIOrchestrationDashboard";
+import { SubtitleTranslationStudio } from "./components/subtitles/SubtitleTranslationStudio";
 
 interface Project {
   id: string;
@@ -65,7 +87,7 @@ function MainWorkspaceContent() {
   const { user, logout, activeWorkspaceId, setActiveWorkspaceId } = useAuth();
   
   // Navigation tabs
-  const [activeTab, setActiveTab] = useState<"dashboard" | "editor" | "translation" | "voice" | "workflows" | "workspace" | "plugins" | "admin" | "providers">("dashboard");
+  const [activeTab, setActiveTab] = useState<"dashboard" | "editor" | "storyboard" | "script" | "characters" | "translation" | "voice" | "workflows" | "workspace" | "plugins" | "admin" | "providers" | "composer" | "collaboration" | "director" | "render_farm" | "model_hub" | "asset_intelligence" | "training_center" | "analytics" | "cloud_infra" | "security" | "marketplace" | "orchestrator">("dashboard");
   
   // Projects states
   const [projects, setProjects] = useState<Project[]>([]);
@@ -146,6 +168,9 @@ function MainWorkspaceContent() {
   const [isSpeakerModalOpen, setIsSpeakerModalOpen] = useState(false);
   const [detectedSpeakers, setDetectedSpeakers] = useState<string[]>([]);
   const [diarizedSegments, setDiarizedSegments] = useState<any[]>([]);
+  const [speakerColors, setSpeakerColors] = useState<Record<string, string>>({});
+  const [speakerCharMap, setSpeakerCharMap] = useState<Record<string, string>>({});
+  const [sidebarView, setSidebarView] = useState<"assets" | "qc">("assets");
 
   const projectCharacters = [
     { id: "char_commander", name: "Commander Kevin" },
@@ -714,537 +739,194 @@ function MainWorkspaceContent() {
   };
 
   return (
-    <div style={{ maxWidth: "1200px", margin: "0 auto", padding: "30px 20px" }}>
-      {/* Studio Header */}
+    <div id="app-shell">
+      {/* Studio Sidebar */}
       <WorkspaceHeader
         userEmail={user?.email || ""}
         userRole={user?.role || ""}
         workspaceName={summary?.workspace_name || ""}
-        credits={summary?.credits || 0.0}
+        credits={summary?.credits ?? 0.0}
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         logout={logout}
       />
 
-      {/* Action Alerts */}
-      {error && <div className="glass-card" style={{ borderLeft: "4px solid var(--accent-error)", marginBottom: "20px", color: "var(--accent-error)", padding: "12px 20px" }}>{error}</div>}
-      {success && <div className="glass-card" style={{ borderLeft: "4px solid var(--accent-success)", marginBottom: "20px", color: "var(--accent-success)", padding: "12px 20px" }}>{success}</div>}
+      <main className="content-view">
+        <header className="view-header">
+          <div className="view-breadcrumbs">
+            <span>Workspaces</span>
+            <span style={{ color: "var(--text-muted)" }}>/</span>
+            <span style={{ color: "var(--text-muted)" }}>{summary?.workspace_name || "Personal Workspace"}</span>
+            <span style={{ color: "var(--text-muted)" }}>/</span>
+            <span className="view-breadcrumbs-active" style={{ textTransform: "capitalize" }}>
+              {activeTab === "providers" ? "AI Keys" : activeTab.replace("_", " ")}
+            </span>
+          </div>
+          
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            {selectedProject && (
+              <div style={{ fontSize: "13px", background: "rgba(255,255,255,0.02)", border: "1px solid var(--border-default)", padding: "6px 12px", borderRadius: "var(--radius-sm)", color: "var(--text-secondary)" }}>
+                Active Project: <strong style={{ color: "var(--text-primary)" }}>{selectedProject.name}</strong>
+              </div>
+            )}
+            
+            {error && (
+              <span className="badge badge-error" style={{ textTransform: "none" }}>{error}</span>
+            )}
+            {success && (
+              <span className="badge badge-success" style={{ textTransform: "none" }}>{success}</span>
+            )}
+          </div>
+        </header>
+
+        <div className="view-body">
 
       {/* ────────────────── 1. DASHBOARD TAB ────────────────── */}
       {activeTab === "dashboard" && (
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: "30px" }} className="animate-fade-in">
-          <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-            <h3 style={{ fontSize: "16px", fontWeight: "600" }}>Initial Creator Presets</h3>
-            <form onSubmit={handleCreateProject} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-              <input 
-                type="text" 
-                placeholder="Project Name" 
-                className="glass-input"
-                value={projectName}
-                onChange={(e) => setProjectName(e.target.value)}
-                required
-              />
-              <input 
-                type="text" 
-                placeholder="Description (optional)" 
-                className="glass-input"
-                value={projectDesc}
-                onChange={(e) => setProjectDesc(e.target.value)}
-              />
-              <select 
-                className="glass-input" 
-                value={aspectRatio}
-                onChange={(e) => setAspectRatio(e.target.value)}
-                style={{ background: "#1a1a24" }}
-              >
-                <option value="16:9">Widescreen Cinematic (16:9)</option>
-                <option value="9:16">Vertical Social (9:16)</option>
-                <option value="1:1">Square Layout (1:1)</option>
-              </select>
-              <button type="submit" className="glass-btn">Initialize Project Canvas</button>
-            </form>
-          </div>
+        selectedProject ? (
+          <PipelineDashboard
+            projectId={selectedProject.id}
+            onLogMessage={(msg) => setSuccess(msg)}
+            onError={(msg) => setError(msg)}
+          />
+        ) : (
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: "30px" }} className="animate-fade-in">
+            <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+              <h3 style={{ fontSize: "16px", fontWeight: "600" }}>Initial Creator Presets</h3>
+              <form onSubmit={handleCreateProject} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                <input 
+                  type="text" 
+                  placeholder="Project Name" 
+                  className="glass-input"
+                  value={projectName}
+                  onChange={(e) => setProjectName(e.target.value)}
+                  required
+                />
+                <input 
+                  type="text" 
+                  placeholder="Description (optional)" 
+                  className="glass-input"
+                  value={projectDesc}
+                  onChange={(e) => setProjectDesc(e.target.value)}
+                />
+                <select 
+                  className="glass-input" 
+                  value={aspectRatio}
+                  onChange={(e) => setAspectRatio(e.target.value)}
+                  style={{ background: "#1a1a24" }}
+                >
+                  <option value="16:9">Widescreen Cinematic (16:9)</option>
+                  <option value="9:16">Vertical Social (9:16)</option>
+                  <option value="1:1">Square Layout (1:1)</option>
+                </select>
+                <button type="submit" className="glass-btn">Initialize Project Canvas</button>
+              </form>
+            </div>
 
-          <div className="glass-card">
-            <h3 style={{ fontSize: "16px", fontWeight: "600", marginBottom: "20px" }}>Recent Projects</h3>
-            {projects.length === 0 ? (
-              <div style={{ padding: "40px", textAlign: "center", color: "var(--text-muted)", fontSize: "13px" }}>No projects created yet.</div>
-            ) : (
-              <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-                {projects.map(p => (
-                  <div key={p.id} className="glass-card" style={{ background: "rgba(255,255,255,0.02)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <div>
-                      <h4 style={{ fontSize: "15px", fontWeight: "600", marginBottom: "4px" }}>{p.name}</h4>
-                      <p style={{ fontSize: "13px", color: "var(--text-secondary)" }}>{p.description || "No description."}</p>
+            <div className="glass-card">
+              <h3 style={{ fontSize: "16px", fontWeight: "600", marginBottom: "20px" }}>Recent Projects</h3>
+              {projects.length === 0 ? (
+                <div style={{ padding: "40px", textAlign: "center", color: "var(--text-muted)", fontSize: "13px" }}>No projects created yet.</div>
+              ) : (
+                <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+                  {projects.map(p => (
+                    <div key={p.id} className="glass-card" style={{ background: "rgba(255,255,255,0.02)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <div>
+                        <h4 style={{ fontSize: "15px", fontWeight: "600", marginBottom: "4px" }}>{p.name}</h4>
+                        <p style={{ fontSize: "13px", color: "var(--text-secondary)" }}>{p.description || "No description."}</p>
+                      </div>
+                      <button 
+                        onClick={() => {
+                          setSelectedProject(p);
+                          setActiveTab("editor");
+                        }} 
+                        className="glass-btn" 
+                        style={{ padding: "6px 14px", fontSize: "12px" }}
+                      >
+                        Open Editor
+                      </button>
                     </div>
-                    <button 
-                      onClick={() => {
-                        setSelectedProject(p);
-                        setActiveTab("editor");
-                      }} 
-                      className="glass-btn" 
-                      style={{ padding: "6px 14px", fontSize: "12px" }}
-                    >
-                      Open Editor
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        )
       )}
 
       {/* ────────────────── 2. VIDEO EDITOR TAB ────────────────── */}
       {activeTab === "editor" && (
-        <div style={{ display: "grid", gridTemplateColumns: "1.8fr 1.2fr", gap: "30px" }} className="animate-fade-in">
-          <div style={{ display: "flex", flexDirection: "column", gap: "30px" }}>
-            <div className="glass-card" style={{ padding: "20px", display: "flex", flexDirection: "column", alignItems: "center", background: "#050508", border: "1px solid var(--glass-border)" }}>
-              <div style={{ width: "100%", aspectRatio: "16/9", background: "#111", borderRadius: "8px", display: "flex", justifyContent: "center", alignItems: "center", position: "relative", overflow: "hidden", border: "1px solid rgba(255,255,255,0.04)" }}>
-                {renderOutputUrl ? (
-                  <div style={{ textAlign: "center" }}>
-                    <p style={{ color: "var(--accent-success)", fontWeight: "600", fontSize: "16px", marginBottom: "4px" }}>Scene Composite Video Loaded</p>
-                    <span style={{ fontSize: "12px", color: "var(--text-secondary)" }}>{renderOutputUrl}</span>
-                  </div>
-                ) : (
-                  <div style={{ textAlign: "center" }}>
-                    <span style={{ fontSize: "13px", color: "var(--text-muted)" }}>[Video Playback Canvas Screen Placeholder]</span>
-                  </div>
-                )}
-                
-                <div style={{ position: "absolute", bottom: "10%", left: "5%", right: "5%", textAlign: "center" }}>
-                  <p style={{ background: "rgba(0, 0, 0, 0.75)", color: "#fff", display: "inline-block", padding: "6px 12px", borderRadius: "4px", fontSize: "14px", border: "1px solid rgba(255,255,255,0.1)" }}>
-                    {subtitles.length > 0 ? subtitles[0].text : "Control, we have a major pressure warning..."}
-                  </p>
-                </div>
-              </div>
-              
-              <div style={{ display: "flex", gap: "10px", marginTop: "16px" }}>
-                <button className="glass-btn glass-btn-secondary" style={{ padding: "8px 16px", fontSize: "12px" }}>Rewind</button>
-                <button className="glass-btn" style={{ padding: "8px 24px", fontSize: "12px" }}>Play / Pause</button>
-                <button className="glass-btn glass-btn-secondary" style={{ padding: "8px 16px", fontSize: "12px" }}>Forward</button>
-              </div>
-            </div>
+        <TimelinePro
+          projectId={selectedProject?.id || null}
+          onLogMessage={(msg) => setSuccess(msg)}
+          onError={(msg) => setError(msg)}
+        />
+      )}
 
-            <div className="glass-card">
-              <h3 style={{ fontSize: "15px", fontWeight: "600", marginBottom: "16px" }}>Multitrack Editor Timeline</h3>
-              
-              <SubtitleTimeline
-                cards={subtitles}
-                currentTimeMs={currentTimeMs}
-                totalDurationMs={subtitles.length > 0 ? subtitles[subtitles.length - 1].end_time_ms + 5000 : 10000}
-                selectedIndex={selectedSubtitleIndex}
-                videoClips={timelineVideoClips}
-                audioTracks={timelineAudioTracks}
-                onSeek={setCurrentTimeMs}
-                onCardChange={handleCardChange}
-                onSelectCard={setSelectedSubtitleIndex}
-              />
-            </div>
+      {/* ────────────────── STORYBOARD STUDIO TAB ────────────────── */}
+      {activeTab === "storyboard" && (
+        <StoryboardPanel
+          projectId={selectedProject?.id || "default_proj_id"}
+          onAddAssetToSequencer={handleAddAssetToSequencer}
+        />
+      )}
 
-            <div style={{ display: "grid", gridTemplateColumns: "1.15fr 0.85fr", gap: "20px" }}>
-              <div className="glass-card" style={{ padding: "20px", display: "flex", flexDirection: "column", gap: "20px" }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <h3 style={{ fontSize: "15px", fontWeight: "600" }}>Subtitle Studio Ingestion</h3>
-                  <div style={{ display: "flex", gap: "6px" }}>
-                    <button onClick={handleRunDiarization} className="glass-btn" style={{ padding: "4px 8px", fontSize: "10px", color: "var(--accent-primary)", border: "1px solid var(--accent-primary)" }}>Diarize Audio</button>
-                    <button onClick={() => handleExportSubtitles("srt")} className="glass-btn" style={{ padding: "4px 8px", fontSize: "10px" }}>Export SRT</button>
-                    <button onClick={() => handleExportSubtitles("vtt")} className="glass-btn" style={{ padding: "4px 8px", fontSize: "10px" }}>Export VTT</button>
-                  </div>
-                </div>
+      {/* ────────────────── SCRIPT STUDIO TAB ────────────────── */}
+      {activeTab === "script" && (
+        <ScreenplayEditor
+          projectId={selectedProject?.id || "default_proj_id"}
+        />
+      )}
 
-                <form onSubmit={handleParseSubtitles} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                  <textarea
-                    className="glass-input"
-                    style={{ minHeight: "80px", fontSize: "12px" }}
-                    placeholder="Paste subtitle tracks content here (SRT / WebVTT format)..."
-                    value={srtFileText}
-                    onChange={(e) => setSrtFileText(e.target.value)}
-                  />
-                  <div style={{ display: "flex", gap: "10px" }}>
-                    <select
-                      className="glass-input"
-                      style={{ background: "#1a1a24", flex: 1, padding: "6px", fontSize: "12px" }}
-                      value={subLanguage}
-                      onChange={(e) => setSubLanguage(e.target.value)}
-                    >
-                      <option value="en-US">English (US)</option>
-                      <option value="es-ES">Spanish (ES)</option>
-                      <option value="de-DE">German (DE)</option>
-                      <option value="fr-FR">French (FR)</option>
-                    </select>
-                    <button type="submit" className="glass-btn" style={{ flex: 1, fontSize: "12px" }}>Ingest Subtitles</button>
-                  </div>
-                </form>
-
-                <div style={{ borderTop: "1px solid var(--glass-border)", paddingTop: "15px" }}>
-                   <SubtitleEditor
-                    cards={subtitles}
-                    subtitleId={subtitleId}
-                    onUpdateCards={setSubtitles}
-                    onSave={handleUpdateSubtitles}
-                  />
-                  {subtitleId && (
-                    <AssEditorPanel subtitleId={subtitleId} />
-                  )}
-                </div>
-              </div>
-
-              <AssetSidebar
-                projectId={selectedProject?.id || "default_proj_id"}
-                onAddAssetToSequencer={handleAddAssetToSequencer}
-                onLogMessage={(msg) => setSuccess(msg)}
-                onError={(msg) => setError(msg)}
-              />
-            </div>
-          </div>
-
-          <div style={{ display: "flex", flexDirection: "column", gap: "30px" }}>
-            <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-              <h3 style={{ fontSize: "15px", fontWeight: "600" }}>Engine Controllers</h3>
-              
-              <div>
-                <h4 style={{ fontSize: "13px", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "10px" }}>FFmpeg Composition</h4>
-                <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
-                  <button onClick={handleTriggerRender} className="glass-btn" style={{ padding: "8px 16px", fontSize: "12px" }}>Trigger Composite Render</button>
-                  {renderJobId && <button onClick={handlePollRenderProgress} className="glass-btn glass-btn-secondary" style={{ padding: "8px 16px", fontSize: "12px" }}>Poll Job Status</button>}
-                </div>
-                
-                {renderJobId && (
-                  <div style={{ marginTop: "14px" }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", fontSize: "11px", color: "var(--text-secondary)", marginBottom: "4px" }}>
-                      <span>Job status: {renderStatus.toUpperCase()}</span>
-                      <span>{renderProgress}%</span>
-                    </div>
-                    <div style={{ width: "100%", background: "rgba(255,255,255,0.05)", height: "6px", borderRadius: "3px", overflow: "hidden" }}>
-                      <div style={{ width: `${renderProgress}%`, height: "100%", background: "var(--accent-primary)" }} />
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div style={{ borderTop: "1px solid var(--glass-border)", paddingTop: "20px" }}>
-                <h4 style={{ fontSize: "13px", fontWeight: "600", color: "var(--text-secondary)", marginBottom: "10px" }}>Lip-Sync Synthesizer Alignment</h4>
-                
-                <div style={{ display: "flex", flexDirection: "column", gap: "12px", marginBottom: "12px" }}>
-                  <select 
-                    className="glass-input" 
-                    value={selectedVideoAssetId}
-                    onChange={(e) => setSelectedVideoAssetId(e.target.value)}
-                    style={{ background: "#1a1a24", padding: "8px", fontSize: "12px" }}
-                  >
-                    <option value="">Select target video shot...</option>
-                    {videoAssets.map(v => <option key={v.id} value={v.id}>{v.prompt} ({v.duration}s)</option>)}
-                  </select>
-
-                  <select 
-                    className="glass-input" 
-                    value={selectedAudioAssetId}
-                    onChange={(e) => setSelectedAudioAssetId(e.target.value)}
-                    style={{ background: "#1a1a24", padding: "8px", fontSize: "12px" }}
-                  >
-                    <option value="">Select dialogue audio...</option>
-                    {audioAssets.map(a => <option key={a.id} value={a.id}>{(a.transcript || "").substring(0, 30)}... ({a.duration}s)</option>)}
-                  </select>
-                </div>
-
-                <button onClick={handleTriggerLipSync} className="glass-btn" style={{ padding: "8px 16px", fontSize: "12px", width: "100%" }}>Align Voice to Mouth Shapes</button>
-                {lipSyncLog && <p style={{ fontSize: "11px", color: "var(--accent-primary)", marginTop: "10px" }}>{lipSyncLog}</p>}
-              </div>
-            </div>
-
-            <div className="glass-card">
-              <h3 style={{ fontSize: "15px", fontWeight: "600", marginBottom: "16px" }}>Asset Library Explorer</h3>
-              <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-                <div>
-                  <h4 style={{ fontSize: "12px", color: "var(--text-muted)", marginBottom: "8px" }}>Video Shot Clips</h4>
-                  <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                    {videoAssets.map(v => (
-                      <div key={v.id} style={{ background: "rgba(255,255,255,0.01)", padding: "8px 12px", borderRadius: "4px", fontSize: "12px", border: "1px solid var(--glass-border)" }}>
-                        <p style={{ fontWeight: "600" }}>{v.prompt}</p>
-                        <span style={{ fontSize: "10px", color: "var(--text-secondary)" }}>Path: {v.url} ({v.duration}s)</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <h4 style={{ fontSize: "12px", color: "var(--text-muted)", marginBottom: "8px" }}>Synthesized Dialogue Tracks</h4>
-                  <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                    {audioAssets.map(a => (
-                      <div key={a.id} style={{ background: "rgba(255,255,255,0.01)", padding: "8px 12px", borderRadius: "4px", fontSize: "12px", border: "1px solid var(--glass-border)" }}>
-                        <p style={{ fontStyle: "italic" }}>"{a.transcript}"</p>
-                        <span style={{ fontSize: "10px", color: "var(--text-secondary)" }}>Path: {a.url} ({a.duration}s)</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+      {/* ────────────────── CHARACTER STUDIO TAB ────────────────── */}
+      {activeTab === "characters" && (
+        <CharacterStudio
+          projectId={selectedProject?.id || "default_proj_id"}
+        />
       )}
 
       {/* ────────────────── 3. TRANSLATION STUDIO TAB ────────────────── */}
       {activeTab === "translation" && (
-        <div style={{ display: "grid", gridTemplateColumns: "1.5fr 1fr", gap: "30px" }} className="animate-fade-in">
-          <div className="glass-card">
-            <h3 style={{ fontSize: "15px", fontWeight: "600", marginBottom: "16px" }}>Comparative Dialogue Translation</h3>
-            
-            {translationLog ? (
-              <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-                <div style={{ background: "rgba(0,136,255,0.05)", border: "1px solid var(--accent-primary)", padding: "10px 16px", borderRadius: "6px", fontSize: "13px", color: "var(--accent-primary)" }}>
-                  {translationLog}
-                </div>
-                
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px" }}>
-                  <div>
-                    <h4 style={{ fontSize: "13px", color: "var(--text-muted)", marginBottom: "10px" }}>Original Text</h4>
-                    <p style={{ fontSize: "14px", fontStyle: "italic" }}>"Control, we have a major pressure warning in block seven."</p>
-                  </div>
-                  <div>
-                    <h4 style={{ fontSize: "13px", color: "var(--accent-primary)", marginBottom: "10px" }}>Translated Output [{targetLang.toUpperCase()}]</h4>
-                    <p style={{ fontSize: "14px", fontWeight: "500" }}>[{targetLang.toUpperCase()}] Control, we have a major pressure warning in block seven.</p>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div style={{ padding: "40px", textAlign: "center", color: "var(--text-muted)" }}>Trigger the Translation Engine to generate translation cards.</div>
-            )}
-          </div>
-
-          <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-            <h3 style={{ fontSize: "15px", fontWeight: "600" }}>Translation Controller</h3>
-            <form onSubmit={handleTranslateProject} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-              <div>
-                <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "4px" }}>Target Language Code</label>
-                <select 
-                  className="glass-input" 
-                  value={targetLang}
-                  onChange={(e) => setTargetLang(e.target.value)}
-                  style={{ background: "#1a1a24" }}
-                >
-                  <option value="es">Spanish (ES)</option>
-                  <option value="de">German (DE)</option>
-                  <option value="fr">French (FR)</option>
-                  <option value="ja">Japanese (JA)</option>
-                </select>
-              </div>
-              <button type="submit" className="glass-btn" disabled={loading}>{loading ? "Running LLM Translation..." : "Translate Project Screenplay"}</button>
-            </form>
-          </div>
-        </div>
+        <SubtitleTranslationStudio
+          projectId={selectedProject?.id || null}
+          onLogMessage={(msg) => setSuccess(msg)}
+          onError={(msg) => setError(msg)}
+        />
       )}
 
       {/* ────────────────── 4. VOICE STUDIO TAB ────────────────── */}
       {activeTab === "voice" && (
-        <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1.5fr", gap: "30px" }} className="animate-fade-in">
-          <div style={{ display: "flex", flexDirection: "column", gap: "30px" }}>
-            <div className="glass-card">
-              <h3 style={{ fontSize: "15px", fontWeight: "600", marginBottom: "16px" }}>System Voice Library</h3>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "10px" }}>
-                {voices.map((v, i) => (
-                  <div 
-                    key={i} 
-                    className="glass-card" 
-                    style={{ 
-                      padding: "12px 16px", 
-                      background: selectedVoiceId === v.voice_profile_id ? "rgba(0,136,255,0.08)" : "rgba(255,255,255,0.01)", 
-                      borderColor: selectedVoiceId === v.voice_profile_id ? "var(--accent-primary)" : "var(--glass-border)",
-                      cursor: "pointer",
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center"
-                    }}
-                    onClick={() => setSelectedVoiceId(v.voice_profile_id)}
-                  >
-                    <div>
-                      <h4 style={{ fontSize: "14px", fontWeight: "600" }}>{v.name}</h4>
-                      <p style={{ fontSize: "11px", color: "var(--text-secondary)" }}>{v.gender} | {v.tags.join(", ")}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+        <VoiceStudioPanel
+          projectId={selectedProject?.id || null}
+          onLogMessage={(msg) => setSuccess(msg)}
+          onError={(msg) => setError(msg)}
+        />
+      )}
 
-            <div className="glass-card">
-              <h3 style={{ fontSize: "15px", fontWeight: "600", marginBottom: "16px" }}>Voice Cloning Portal</h3>
-              <form onSubmit={handleVoiceCloneSubmit} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-                <div>
-                  <label style={{ display: "block", fontSize: "11px", color: "var(--text-secondary)", marginBottom: "4px" }}>Character Name Reference</label>
-                  <input 
-                    type="text" 
-                    className="glass-input" 
-                    placeholder="e.g. COMMANDER KEVIN"
-                    value={cloneCharacterName}
-                    onChange={(e) => setCloneCharacterName(e.target.value)}
-                    required
-                  />
-                </div>
-                <div>
-                  <label style={{ display: "block", fontSize: "11px", color: "var(--text-secondary)", marginBottom: "4px" }}>Voice Training Audio (.wav)</label>
-                  <input 
-                    type="file" 
-                    accept=".wav"
-                    className="glass-input"
-                    onChange={(e) => setCloneSampleFile(e.target.files ? e.target.files[0] : null)}
-                    required
-                  />
-                </div>
-                
-                <div style={{ background: "rgba(255,255,255,0.02)", border: "1px dashed var(--glass-border)", borderRadius: "6px", padding: "12px" }}>
-                  <h4 style={{ fontSize: "12px", fontWeight: "600", color: "var(--accent-warning)", marginBottom: "4px" }}>Biometric Verification Phrase</h4>
-                  <p style={{ fontSize: "11px", color: "var(--text-secondary)", marginBottom: "8px" }}>"I hereby authorize FilmAI Studio to clone my voice for script synthesis."</p>
-                  <input 
-                    type="file" 
-                    accept=".wav"
-                    className="glass-input"
-                    onChange={(e) => setConsentFile(e.target.files ? e.target.files[0] : null)}
-                    required
-                  />
-                </div>
-
-                <label style={{ display: "flex", gap: "8px", alignItems: "center", fontSize: "11px", color: "var(--text-secondary)" }}>
-                  <input 
-                    type="checkbox" 
-                    checked={consentTextRead}
-                    onChange={(e) => setConsentTextRead(e.target.checked)}
-                  />
-                  I verify consent phrases match raw biometric hashes.
-                </label>
-
-                {consentVerificationLog && <div style={{ fontSize: "11px", color: "var(--accent-success)", padding: "4px" }}>{consentVerificationLog}</div>}
-                
-                <button type="submit" className="glass-btn" disabled={loading}>{loading ? "Training Voice Clone..." : "Generate Voice Print"}</button>
-              </form>
-            </div>
-          </div>
-
-          <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-            <h3 style={{ fontSize: "15px", fontWeight: "600" }}>Text-to-Speech Synthesizer</h3>
-            
-            <form onSubmit={handleGenerateTTS} style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-              <div>
-                <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "6px" }}>Select Library Voice</label>
-                <select 
-                  className="glass-input" 
-                  value={selectedVoiceId}
-                  onChange={(e) => setSelectedVoiceId(e.target.value)}
-                  style={{ background: "#1a1a24" }}
-                >
-                  <option value="sys_aurora">Aurora Cinematic (System)</option>
-                  <option value="sys_boreas">Boreas Deep Voice (System)</option>
-                  <option value="sys_zephyr">Zephyr Action (System)</option>
-                  <option value="custom_clone_char_uuid_cloned">Cloned: COMMANDER KEVIN (Custom)</option>
-                </select>
-              </div>
-
-              <div>
-                <label style={{ display: "block", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "6px" }}>Script Text to Synthesize</label>
-                <textarea 
-                  className="glass-input" 
-                  rows={4} 
-                  placeholder="Paste scene dialogue script here..."
-                  style={{ resize: "none" }}
-                  value={ttsText}
-                  onChange={(e) => setTtsText(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "6px" }}>
-                  <span>Speed Mult</span>
-                  <span>{ttsSpeed.toFixed(1)}x</span>
-                </div>
-                <input 
-                  type="range" 
-                  min="0.5" 
-                  max="2.0" 
-                  step="0.1" 
-                  className="glass-input" 
-                  style={{ padding: "0" }}
-                  value={ttsSpeed}
-                  onChange={(e) => setTtsSpeed(parseFloat(e.target.value))}
-                />
-              </div>
-
-              <div>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: "12px", color: "var(--text-secondary)", marginBottom: "6px" }}>
-                  <span>Pitch Adjustment</span>
-                  <span>{ttsPitch.toFixed(1)}x</span>
-                </div>
-                <input 
-                  type="range" 
-                  min="0.5" 
-                  max="2.0" 
-                  step="0.1" 
-                  className="glass-input" 
-                  style={{ padding: "0" }}
-                  value={ttsPitch}
-                  onChange={(e) => setTtsPitch(parseFloat(e.target.value))}
-                />
-              </div>
-
-              <button type="submit" className="glass-btn" disabled={loading}>Generate Dialogue Track</button>
-            </form>
-
-            {generatedAudioUrl && (
-              <div className="glass-card animate-fade-in" style={{ marginTop: "10px", background: "rgba(16,185,129,0.05)", borderColor: "var(--accent-success)" }}>
-                <h4 style={{ fontSize: "13px", fontWeight: "600", color: "var(--accent-success)", marginBottom: "8px" }}>Dialogue Synthesized!</h4>
-                <p style={{ fontSize: "12px" }}><strong>Path:</strong> {generatedAudioUrl} ({generatedAudioDuration}s)</p>
-              </div>
-            )}
-          </div>
-        </div>
+      {/* ────────────────── Scene Composer TAB ────────────────── */}
+      {activeTab === "composer" && (
+        <SceneComposer
+          projectId={selectedProject?.id || null}
+          onLogMessage={(msg) => setSuccess(msg)}
+          onError={(msg) => setError(msg)}
+        />
       )}
 
       {/* ────────────────── 5. WORKFLOWS TAB ────────────────── */}
       {activeTab === "workflows" && (
-        <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1.5fr", gap: "30px" }} className="animate-fade-in">
-          <div className="glass-card" style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-            <h3 style={{ fontSize: "15px", fontWeight: "600" }}>Workflow DAG Creator</h3>
-            <form onSubmit={handleSaveWorkflow} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-              <input 
-                type="text" 
-                className="glass-input" 
-                value={workflowName} 
-                onChange={(e) => setWorkflowName(e.target.value)} 
-                required
-              />
-              <button type="submit" className="glass-btn">Register Production Pipelines</button>
-            </form>
-            
-            {workflowLog && (
-              <div style={{ background: "rgba(0,136,255,0.05)", border: "1px solid var(--accent-primary)", padding: "10px 14px", borderRadius: "6px", fontSize: "12px", color: "var(--accent-primary)" }}>
-                {workflowLog}
-              </div>
-            )}
-          </div>
+        <VisualWorkflowBuilder
+          onLogMessage={(msg) => setSuccess(msg)}
+          onError={(msg) => setError(msg)}
+        />
+      )}
 
-          {/* DAG flow mockup graph visualizer */}
-          <div className="glass-card">
-            <h3 style={{ fontSize: "15px", fontWeight: "600", marginBottom: "16px" }}>DAG Pipeline Graph Visualizer</h3>
-            
-            <div style={{ display: "flex", flexDirection: "column", gap: "10px", alignItems: "center", padding: "20px", background: "rgba(0,0,0,0.2)", borderRadius: "8px" }}>
-              <div className="glass-card" style={{ padding: "8px 16px", background: "var(--accent-glow)", border: "1px solid var(--accent-primary)", fontSize: "12px" }}>
-                Step 1: Screenplay Script Parse (AI Agent)
-              </div>
-              <div style={{ fontSize: "16px", color: "var(--text-muted)" }}>↓</div>
-              <div className="glass-card" style={{ padding: "8px 16px", background: "var(--accent-glow)", border: "1px solid var(--accent-primary)", fontSize: "12px" }}>
-                Step 2: Speech Synthesis (TTS normalizers)
-              </div>
-              <div style={{ fontSize: "16px", color: "var(--text-muted)" }}>↓</div>
-              <div className="glass-card" style={{ padding: "8px 16px", background: "var(--accent-glow)", border: "1px solid var(--accent-primary)", fontSize: "12px" }}>
-                Step 3: Shot Rendering Composite (FFmpeg)
-              </div>
-              <div style={{ fontSize: "16px", color: "var(--text-muted)" }}>↓</div>
-              <div className="glass-card" style={{ padding: "8px 16px", background: "var(--accent-glow)", border: "1px solid var(--accent-primary)", fontSize: "12px" }}>
-                Step 4: Subtitles Overlay Hardburn
-              </div>
-            </div>
-          </div>
-        </div>
+      {/* ────────────────── AI Director TAB ────────────────── */}
+      {activeTab === "director" && (
+        <AIDirectorPanel
+          projectId={selectedProject?.id || ""}
+          onLogMessage={(msg) => setSuccess(msg)}
+          onError={(msg) => setError(msg)}
+        />
       )}
 
       {/* ────────────────── 6. TEAM WORKSPACE TAB ────────────────── */}
@@ -1304,27 +986,10 @@ function MainWorkspaceContent() {
 
       {/* ────────────────── 7. PLUGINS TAB ────────────────── */}
       {activeTab === "plugins" && (
-        <div className="glass-card animate-fade-in">
-          <h3 style={{ fontSize: "16px", fontWeight: "600", marginBottom: "20px" }}>Plugin Marketplace</h3>
-          
-          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px" }}>
-            {plugins.map((p, i) => (
-              <div key={i} className="glass-card" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", background: "rgba(255,255,255,0.01)" }}>
-                <div>
-                  <h4 style={{ fontSize: "15px", fontWeight: "600", marginBottom: "4px" }}>{p.name}</h4>
-                  <p style={{ fontSize: "12px", color: "var(--text-secondary)" }}>Version: {p.version}</p>
-                </div>
-                <div>
-                  {p.installed ? (
-                    <span className="badge badge-success">INSTALLED</span>
-                  ) : (
-                    <button onClick={() => handleInstallPlugin(p.plugin_id)} className="glass-btn" style={{ padding: "6px 14px", fontSize: "12px" }}>Install Adapter</button>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
+        <PluginMarketplace
+          onLogMessage={(msg) => setSuccess(msg)}
+          onError={(msg) => setError(msg)}
+        />
       )}
 
       {/* ────────────────── 8. ADMIN TAB ────────────────── */}
@@ -1463,14 +1128,104 @@ function MainWorkspaceContent() {
           </div>
         </div>
       )}
+
+      {/* ────────────────── COLLABORATION TAB ────────────────── */}
+      {activeTab === "collaboration" && (
+        <CollaborationPanel
+          projectId={selectedProject?.id || null}
+          onLogMessage={(msg) => setSuccess(msg)}
+          onError={(msg) => setError(msg)}
+        />
+      )}
+
+      {/* ────────────────── RENDER FARM TAB ────────────────── */}
+      {activeTab === "render_farm" && (
+        <RenderFarmPanel
+          projectId={selectedProject?.id || ""}
+          onLogMessage={(msg) => setSuccess(msg)}
+          onError={(msg) => setError(msg)}
+        />
+      )}
+
+      {/* ────────────────── AI MODEL HUB TAB ────────────────── */}
+      {activeTab === "model_hub" && (
+        <AIModelHub
+          onLogMessage={(msg) => setSuccess(msg)}
+          onError={(msg) => setError(msg)}
+        />
+      )}
+
+      {/* ────────────────── ASSET INTELLIGENCE TAB ────────────────── */}
+      {activeTab === "asset_intelligence" && (
+        <AssetIntelligencePanel
+          onLogMessage={(msg) => setSuccess(msg)}
+          onError={(msg) => setError(msg)}
+        />
+      )}
+
+      {/* ────────────────── AI TRAINING CENTER TAB ────────────────── */}
+      {activeTab === "training_center" && (
+        <AITrainingCenterPanel
+          onLogMessage={(msg) => setSuccess(msg)}
+          onError={(msg) => setError(msg)}
+        />
+      )}
+
+      {/* ────────────────── ENTERPRISE ANALYTICS TAB ────────────────── */}
+      {activeTab === "analytics" && (
+        <AnalyticsDashboard
+          onLogMessage={(msg) => setSuccess(msg)}
+          onError={(msg) => setError(msg)}
+        />
+      )}
+
+      {/* ────────────────── ENTERPRISE CLOUD INFRA TAB ────────────────── */}
+      {activeTab === "cloud_infra" && (
+        <CloudInfraDashboard
+          onLogMessage={(msg) => setSuccess(msg)}
+          onError={(msg) => setError(msg)}
+        />
+      )}
+
+      {/* ────────────────── ENTERPRISE SECURITY TAB ────────────────── */}
+      {activeTab === "security" && (
+        <SecurityDashboard
+          onLogMessage={(msg) => setSuccess(msg)}
+          onError={(msg) => setError(msg)}
+        />
+      )}
+
+      {/* ────────────────── ENTERPRISE MARKETPLACE TAB ────────────────── */}
+      {activeTab === "marketplace" && (
+        <MarketplaceDashboard
+          onLogMessage={(msg) => setSuccess(msg)}
+          onError={(msg) => setError(msg)}
+        />
+      )}
+
+      {/* ────────────────── ENTERPRISE AI ORCHESTRATION TAB ────────────────── */}
+      {activeTab === "orchestrator" && (
+        <AIOrchestrationDashboard
+          onLogMessage={(msg) => setSuccess(msg)}
+          onError={(msg) => setError(msg)}
+        />
+      )}
       {/* Cast Assigner Speaker Diarization Modal */}
       <SpeakerMapModal
         isOpen={isSpeakerModalOpen}
         onClose={() => setIsSpeakerModalOpen(false)}
         speakers={detectedSpeakers}
         characters={projectCharacters}
-        onSave={handleSaveSpeakerMap}
+        initialMapping={speakerCharMap}
+        initialColors={speakerColors}
+        onSave={(mapping, colors) => {
+          setSpeakerCharMap(mapping);
+          setSpeakerColors(colors);
+          handleSaveSpeakerMap(mapping);
+        }}
       />
+        </div>
+      </main>
     </div>
   );
 }

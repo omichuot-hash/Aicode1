@@ -1,6 +1,6 @@
 from datetime import datetime
 import uuid
-from sqlalchemy import Column, String, Float, DateTime, ForeignKey, PrimaryKeyConstraint, Double, Integer
+from sqlalchemy import Column, String, Float, DateTime, ForeignKey, PrimaryKeyConstraint, Double, Integer, Boolean, BigInteger
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 from services.orchestrator.database import Base
 
@@ -124,6 +124,7 @@ class Subtitle(Base):
     srt_content = Column(String, nullable=True)
     vtt_content = Column(String, nullable=True)
     timestamps_json = Column(JSONB, nullable=True)
+    speaker_color_mappings = Column(JSONB, nullable=True)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
     updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -138,6 +139,7 @@ class Character(Base):
     voice_profile_id = Column(String(255), nullable=True)
     description = Column(String, nullable=True)
     voice_settings = Column(JSONB, nullable=True)
+    character_metadata = Column(JSONB, nullable=True)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
     updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
 
@@ -166,4 +168,348 @@ class MediaAsset(Base):
     file_type = Column(String(50), nullable=False)
     filename = Column(String(255), nullable=False)
     duration_seconds = Column(Float, nullable=False, default=0.0)
+    seed = Column(Integer, nullable=True)
+    metadata_json = Column(JSONB, nullable=True)
     created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+# 14. Screenplay Model
+class Screenplay(Base):
+    __tablename__ = "screenplays"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    project_id = Column(UUID(as_uuid=True), ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
+    fountain_content = Column(String, nullable=False, default="")
+    version = Column(Integer, nullable=False, default=1)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+# 15. ScreenplayVersion Model
+class ScreenplayVersion(Base):
+    __tablename__ = "screenplay_versions"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    screenplay_id = Column(UUID(as_uuid=True), ForeignKey("screenplays.id", ondelete="CASCADE"), nullable=False)
+    fountain_content = Column(String, nullable=False)
+    version = Column(Integer, nullable=False)
+    description = Column(String(255), nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+# 16. ScreenplayComment Model
+class ScreenplayComment(Base):
+    __tablename__ = "screenplay_comments"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    screenplay_id = Column(UUID(as_uuid=True), ForeignKey("screenplays.id", ondelete="CASCADE"), nullable=False)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    line_number = Column(Integer, nullable=False)
+    comment_text = Column(String, nullable=False)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+# 17. Workflow Model
+class Workflow(Base):
+    __tablename__ = "workflows"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    project_id = Column(UUID(as_uuid=True), ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
+    name = Column(String(255), nullable=False)
+    dag_steps = Column(JSONB, nullable=False)
+    status = Column(String(50), nullable=False, default="pending")
+    progress = Column(Float, nullable=False, default=0.0)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+# 18. AgentConversation Model
+class AgentConversation(Base):
+    __tablename__ = "agent_conversations"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    project_id = Column(UUID(as_uuid=True), ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
+    agent_role = Column(String(100), nullable=False)
+    prompt = Column(String, nullable=False)
+    response = Column(String, nullable=False)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+# 19. StoryboardFrame Model
+class StoryboardFrame(Base):
+    __tablename__ = "storyboard_frames"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    project_id = Column(UUID(as_uuid=True), ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
+    scene_id = Column(UUID(as_uuid=True), ForeignKey("scenes.id", ondelete="CASCADE"), nullable=True)
+    shot_number = Column(Integer, nullable=False, default=1)
+    prompt = Column(String, nullable=False)
+    camera_angle = Column(String(100), nullable=True)
+    lens = Column(String(100), nullable=True)
+    movement = Column(String(100), nullable=True)
+    lighting = Column(String(100), nullable=True)
+    mood = Column(String(100), nullable=True)
+    file_url = Column(String(1024), nullable=True)
+    seed = Column(Integer, nullable=True)
+    status = Column(String(50), nullable=False, default="pending")
+    version = Column(Integer, nullable=False, default=1)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+# 20. SceneComposition Model
+class SceneComposition(Base):
+    __tablename__ = "scene_compositions"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    scene_id = Column(UUID(as_uuid=True), ForeignKey("scenes.id", ondelete="CASCADE"), nullable=False)
+    camera_preset = Column(String(255), nullable=True)
+    lighting_preset = Column(String(255), nullable=True)
+    mood_preset = Column(String(255), nullable=True)
+    environment_preset = Column(String(255), nullable=True)
+    music_url = Column(String(1024), nullable=True)
+    effects_url = Column(String(1024), nullable=True)
+    validation_rules = Column(JSONB, nullable=True)
+    timeline_items = Column(JSONB, nullable=True)
+    version = Column(Integer, nullable=False, default=1)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+# 21. ProjectVersion Model
+class ProjectVersion(Base):
+    __tablename__ = "project_versions"
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    project_id = Column(UUID(as_uuid=True), ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
+    version = Column(Integer, nullable=False)
+    description = Column(String(255), nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+# 22. Glossary Model
+class Glossary(Base):
+    __tablename__ = "glossaries"
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    workspace_id = Column(UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False)
+    name = Column(String(255), nullable=False)
+    source_lang = Column(String(10), nullable=False, default="zh-CN")
+    target_lang = Column(String(10), nullable=False, default="vi-VN")
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+# 23. GlossaryEntry Model
+class GlossaryEntry(Base):
+    __tablename__ = "glossary_entries"
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    glossary_id = Column(UUID(as_uuid=True), ForeignKey("glossaries.id", ondelete="CASCADE"), nullable=False)
+    source_text = Column(String, nullable=False)
+    target_text = Column(String, nullable=False)
+    category = Column(String(100), nullable=True)
+    priority = Column(Integer, nullable=False, default=0)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+# 24. NameDictionaryEntry Model
+class NameDictionaryEntry(Base):
+    __tablename__ = "name_dictionary_entries"
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    workspace_id = Column(UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False)
+    source_name = Column(String(255), nullable=False)
+    target_name = Column(String(255), nullable=False)
+    description = Column(String, nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+# 25. TranslationMemoryEntry Model
+class TranslationMemoryEntry(Base):
+    __tablename__ = "translation_memory_entries"
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    workspace_id = Column(UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False)
+    source_text = Column(String, nullable=False)
+    target_text = Column(String, nullable=False)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
+# 26. TranslationProvider Model
+class TranslationProvider(Base):
+    __tablename__ = "translation_providers"
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    name = Column(String(255), nullable=False)
+    model_name = Column(String(255), nullable=False)
+    api_key_ref = Column(String(255), nullable=True)
+    is_active = Column(Boolean, nullable=False, default=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+# 27. TranslationJob Model
+class TranslationJob(Base):
+    __tablename__ = "translation_jobs"
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    track_id = Column(UUID(as_uuid=True), ForeignKey("subtitles.id", ondelete="CASCADE"), nullable=False)
+    provider_id = Column(UUID(as_uuid=True), ForeignKey("translation_providers.id", ondelete="SET NULL"), nullable=True)
+    status = Column(String(50), nullable=False, default="CREATED")
+    progress = Column(Float, nullable=False, default=0.0)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+# 28. TranslationSegment Model
+class TranslationSegment(Base):
+    __tablename__ = "translation_segments"
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    job_id = Column(UUID(as_uuid=True), ForeignKey("translation_jobs.id", ondelete="CASCADE"), nullable=False)
+    cue_id = Column(UUID(as_uuid=True), nullable=False)
+    source_text = Column(String, nullable=False)
+    translated_text = Column(String, nullable=True)
+    status = Column(String(50), nullable=False, default="CREATED")
+    confidence = Column(Float, nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+# 29. RenderJob Model
+class RenderJob(Base):
+    __tablename__ = "render_jobs"
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    project_id = Column(UUID(as_uuid=True), ForeignKey("projects.id", ondelete="CASCADE"), nullable=False)
+    status = Column(String(50), nullable=False, default="pending")
+    progress = Column(Float, nullable=False, default=0.0)
+    file_url = Column(String(1024), nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+# 30. Worker Model
+class Worker(Base):
+    __tablename__ = "workers"
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    name = Column(String(255), nullable=False)
+    status = Column(String(50), nullable=False, default="offline")
+    last_ping = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
+# 31. Activity Model
+class Activity(Base):
+    __tablename__ = "activities"
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    workspace_id = Column(UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    action_type = Column(String(100), nullable=False)
+    description = Column(String, nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
+# 32. Notification Model
+class Notification(Base):
+    __tablename__ = "notifications"
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    title = Column(String(255), nullable=False)
+    message = Column(String, nullable=False)
+    is_read = Column(Boolean, nullable=False, default=False)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
+# 33. UploadSession Model
+class UploadSession(Base):
+    __tablename__ = "upload_sessions"
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    workspace_id = Column(UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False)
+    filename = Column(String(255), nullable=False)
+    file_size = Column(BigInteger, nullable=False)
+    mime_type = Column(String(100), nullable=True)
+    status = Column(String(50), nullable=False, default="uploading")
+    chunk_count = Column(Integer, nullable=False, default=1)
+    uploaded_chunks = Column(Integer, nullable=False, default=0)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+# 34. WorkspaceQuota Model
+class WorkspaceQuota(Base):
+    __tablename__ = "workspace_quotas"
+    workspace_id = Column(UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), primary_key=True)
+    storage_limit_bytes = Column(BigInteger, nullable=False, default=10737418240) # 10 GB
+    storage_used_bytes = Column(BigInteger, nullable=False, default=0)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+# 35. StorageNode Model
+class StorageNode(Base):
+    __tablename__ = "storage_nodes"
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    workspace_id = Column(UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False)
+    parent_id = Column(UUID(as_uuid=True), ForeignKey("storage_nodes.id", ondelete="SET NULL"), nullable=True)
+    name = Column(String(255), nullable=False)
+    type = Column(String(50), nullable=False, default="file") # 'folder' or 'file'
+    file_path = Column(String(1024), nullable=True)
+    file_size_bytes = Column(BigInteger, nullable=False, default=0)
+    mime_type = Column(String(100), nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
+# 36. AssetMetadata Model
+class AssetMetadata(Base):
+    __tablename__ = "asset_metadata"
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    storage_node_id = Column(UUID(as_uuid=True), ForeignKey("storage_nodes.id", ondelete="CASCADE"), nullable=False)
+    tags = Column(String, nullable=True) # Separated by comma for generic string-based tag filter
+    duration_seconds = Column(Float, nullable=True)
+    resolution = Column(String(50), nullable=True)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+# 37. VersionSnapshot Model
+class VersionSnapshot(Base):
+    __tablename__ = "version_snapshots"
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    entity_type = Column(String(50), nullable=False) # 'screenplay' or 'subtitle'
+    entity_id = Column(UUID(as_uuid=True), nullable=False)
+    version_number = Column(Integer, nullable=False)
+    content_snapshot = Column(String, nullable=False)
+    created_by = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
+# 38. PromptTemplate Model
+class PromptTemplate(Base):
+    __tablename__ = "prompt_templates"
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    workspace_id = Column(UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False)
+    name = Column(String(255), nullable=False)
+    category = Column(String(100), nullable=False)
+    prompt_text = Column(String, nullable=False)
+    version = Column(Integer, nullable=False, default=1)
+    variables = Column(JSONB, nullable=True) # e.g. ['tone', 'style']
+    is_default = Column(Boolean, nullable=False, default=False)
+    is_active = Column(Boolean, nullable=False, default=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+    updated_at = Column(DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+
+# 39. TranslationBatch Model
+class TranslationBatch(Base):
+    __tablename__ = "translation_batches"
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    job_id = Column(UUID(as_uuid=True), ForeignKey("translation_jobs.id", ondelete="CASCADE"), nullable=False)
+    status = Column(String(50), nullable=False, default="CREATED")
+    priority = Column(Integer, nullable=False, default=0)
+    total_segments = Column(Integer, nullable=False, default=0)
+    processed_segments = Column(Integer, nullable=False, default=0)
+    failed_segments = Column(Integer, nullable=False, default=0)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
+# 40. WorkspaceAuditLog Model
+class WorkspaceAuditLog(Base):
+    __tablename__ = "workspace_audit_logs"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    workspace_id = Column(UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False)
+    user_id = Column(UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    action = Column(String(255), nullable=False)
+    details = Column(String, nullable=True)
+    created_at = Column(DateTime, nullable=False, default=datetime.utcnow)
+
+
+
+

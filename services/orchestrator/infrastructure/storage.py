@@ -76,12 +76,22 @@ class UploadService:
     def __init__(self, provider: StorageProvider = None):
         self.provider = provider or LocalStorageProvider()
 
-    def handle_upload(self, raw_data: bytes, filename: str) -> Dict[str, Any]:
+    def handle_upload(self, raw_data: bytes, filename: str, allowed_extensions: tuple = None) -> Dict[str, Any]:
+        # 1. Check empty file
+        if not raw_data or len(raw_data) == 0:
+            raise ValidationException("Upload Failed: File is empty.")
+
+        # 2. Check size cap (100MB general limit)
+        if len(raw_data) > 100 * 1024 * 1024:
+            raise ValidationException("Upload Failed: File size exceeds the 100MB limit.")
+
+        # 3. Check extension — only validate if caller provides an explicit allowlist
+        file_ext = os.path.splitext(filename)[1].lower()
+        if allowed_extensions is not None and file_ext not in allowed_extensions:
+            raise ValidationException(f"Upload Failed: Extension '{file_ext}' is not allowed. Accepted: {allowed_extensions}")
+
         # Validate checksum hash
         checksum = hashlib.sha256(raw_data).hexdigest()
-        
-        # Safe path formatting
-        file_ext = os.path.splitext(filename)[1].lower()
         destination = f"uploads/{checksum}{file_ext}"
         
         saved_path = self.provider.save_file(raw_data, destination)

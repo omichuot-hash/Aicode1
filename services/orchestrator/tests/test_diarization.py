@@ -5,7 +5,8 @@ from services.orchestrator.main import app
 from services.orchestrator.routes.auth import get_current_user
 from services.orchestrator.database import get_db
 from services.orchestrator import models
-from diarization import diarization_engine
+diarization = pytest.importorskip("diarization", reason="diarization native module not available in this environment")
+diarization_engine = diarization.diarization_engine
 
 def _auth_override():
     return models.User(id="user_test", role="editor")

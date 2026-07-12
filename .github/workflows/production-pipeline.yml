@@ -1,0 +1,72 @@
+name: FilmAI Studio Enterprise Production CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  lint-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install Backend Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r services/orchestrator/requirements.txt
+
+      - name: Run Backend Integration Tests
+        run: |
+          python -m pytest services/orchestrator/tests/ -v
+
+      - name: Install Frontend Dependencies
+        run: |
+          npm ci
+
+      - name: Run Frontend Web Build Verification
+        run: |
+          npm run build --workspace=apps/web
+
+  deploy-canary:
+    needs: lint-and-test
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Configure AWS / Kubernetes Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-1
+
+      - name: Build & Publish Production Container
+        run: |
+          docker build -t filmai-studio-orchestrator:${{ github.sha }} .
+          docker tag filmai-studio-orchestrator:${{ github.sha }} ${{ secrets.ECR_REGISTRY }}/filmai-orchestrator:latest
+          docker push ${{ secrets.ECR_REGISTRY }}/filmai-orchestrator:latest
+
+      - name: Deploy Canary Pods (10% Traffic Weight)
+        run: |
+          helm upgrade --install filmai-studio-canary ./charts/filmai-studio \
+            --set image.tag=${{ github.sha }} \
+            --set canary.enabled=true \
+            --set canary.weight=10
+
+      - name: Run Synthetic Post-Deployment Health Probes
+        run: |
+          curl -f http://canary.filmai.com/api/v1/health/readiness

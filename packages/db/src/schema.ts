@@ -8,7 +8,9 @@ import {
   doublePrecision, 
   jsonb, 
   customType,
-  primaryKey
+  primaryKey,
+  boolean,
+  bigint
 } from "drizzle-orm/pg-core";
 
 // Custom pgvector type definition for 1536-dimensional OpenAI/Gemini embeddings
@@ -79,6 +81,7 @@ export const characters = pgTable("characters", {
   voiceProfileId: uuid("voice_profile_id"), // Refers to the speaker clone profile signature id
   description: text("description"),
   voiceSettings: jsonb("voice_settings"), // Stores stability, similarity boost, emotion maps
+  characterMetadata: jsonb("character_metadata"), // Stores Pose/Expression/Outfit library references
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow()
 });
@@ -143,6 +146,7 @@ export const subtitles = pgTable("subtitles", {
   srtContent: text("srt_content"),
   vttContent: text("vtt_content"),
   timestampsJson: jsonb("timestamps_json"), // Stores word-level timestamp offsets
+  speakerColorMappings: jsonb("speaker_color_mappings"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow()
 });
@@ -186,5 +190,238 @@ export const mediaAssets = pgTable("media_assets", {
   fileType: varchar("file_type", { length: 50 }).notNull(), // 'video' | 'audio' | 'image'
   filename: varchar("filename", { length: 255 }).notNull(),
   durationSeconds: doublePrecision("duration_seconds").notNull().default(0.0),
+  seed: integer("seed"),
   createdAt: timestamp("created_at").notNull().defaultNow()
 });
+
+// 15. Screenplays Table (Fountain screenplay draft store)
+export const screenplays = pgTable("screenplays", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+  fountainContent: text("fountain_content").notNull().default(""),
+  version: integer("version").notNull().default(1),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow()
+});
+
+// 16. Screenplay Versions Table (Version revision tracker)
+export const screenplayVersions = pgTable("screenplay_versions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  screenplayId: uuid("screenplay_id").notNull().references(() => screenplays.id, { onDelete: "cascade" }),
+  fountainContent: text("fountain_content").notNull(),
+  version: integer("version").notNull(),
+  description: varchar("description", { length: 255 }),
+  createdAt: timestamp("created_at").notNull().defaultNow()
+});
+
+// 17. Screenplay Comments Table (Screenplay review feedback)
+export const screenplayComments = pgTable("screenplay_comments", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  screenplayId: uuid("screenplay_id").notNull().references(() => screenplays.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  lineNumber: integer("line_number").notNull(),
+  commentText: text("comment_text").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow()
+});
+
+// 18. Workflows Table (DAG Pipelines engine tracks)
+export const workflows = pgTable("workflows", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 255 }).notNull(),
+  dagSteps: jsonb("dag_steps").notNull(),
+  status: varchar("status", { length: 50 }).notNull().default("pending"),
+  progress: doublePrecision("progress").notNull().default(0.0),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow()
+});
+
+// 19. Agent Conversations Table (Multi-agent dialog histories logs)
+export const agentConversations = pgTable("agent_conversations", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+  agentRole: varchar("agent_role", { length: 100 }).notNull(),
+  prompt: text("prompt").notNull(),
+  response: text("response").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow()
+});
+
+// 20. Storyboard Frames Table
+export const storyboardFrames = pgTable("storyboard_frames", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+  sceneId: uuid("scene_id").references(() => scenes.id, { onDelete: "cascade" }),
+  shotNumber: integer("shot_number").notNull().default(1),
+  prompt: text("prompt").notNull(),
+  cameraAngle: varchar("camera_angle", { length: 100 }),
+  lens: varchar("lens", { length: 100 }),
+  movement: varchar("movement", { length: 100 }),
+  lighting: varchar("lighting", { length: 100 }),
+  mood: varchar("mood", { length: 100 }),
+  fileUrl: varchar("file_url", { length: 1024 }),
+  seed: integer("seed"),
+  status: varchar("status", { length: 50 }).notNull().default("pending"),
+  version: integer("version").notNull().default(1),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow()
+});
+
+// 21. Scene Compositions Table
+export const sceneCompositions = pgTable("scene_compositions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  sceneId: uuid("scene_id").notNull().references(() => scenes.id, { onDelete: "cascade" }),
+  cameraPreset: varchar("camera_preset", { length: 255 }),
+  lightingPreset: varchar("lighting_preset", { length: 255 }),
+  moodPreset: varchar("mood_preset", { length: 255 }),
+  environmentPreset: varchar("environment_preset", { length: 255 }),
+  musicUrl: varchar("music_url", { length: 1024 }),
+  effectsUrl: varchar("effects_url", { length: 1024 }),
+  validationRules: jsonb("validation_rules"),
+  timelineItems: jsonb("timeline_items"),
+  version: integer("version").notNull().default(1),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow()
+});
+
+// 22. Project Versions Table
+export const projectVersions = pgTable("project_versions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+  version: integer("version").notNull(),
+  description: varchar("description", { length: 255 }),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow()
+});
+
+// 23. Glossaries Table
+export const glossaries = pgTable("glossaries", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 255 }).notNull(),
+  sourceLang: varchar("source_lang", { length: 10 }).notNull().default("zh-CN"),
+  targetLang: varchar("target_lang", { length: 10 }).notNull().default("vi-VN"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow()
+});
+
+// 24. Glossary Entries Table
+export const glossaryEntries = pgTable("glossary_entries", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  glossaryId: uuid("glossary_id").notNull().references(() => glossaries.id, { onDelete: "cascade" }),
+  sourceText: text("source_text").notNull(),
+  targetText: text("target_text").notNull(),
+  category: varchar("category", { length: 100 }),
+  priority: integer("priority").notNull().default(0),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow()
+});
+
+// 25. Name Dictionary Entries Table
+export const nameDictionaryEntries = pgTable("name_dictionary_entries", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+  sourceName: varchar("source_name", { length: 255 }).notNull(),
+  targetName: varchar("target_name", { length: 255 }).notNull(),
+  description: text("description"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow()
+});
+
+// 26. Translation Memory Entries Table
+export const translationMemoryEntries = pgTable("translation_memory_entries", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+  sourceText: text("source_text").notNull(),
+  targetText: text("target_text").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow()
+});
+
+// 27. Translation Providers Table
+export const translationProviders = pgTable("translation_providers", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: varchar("name", { length: 255 }).notNull(),
+  modelName: varchar("model_name", { length: 255 }).notNull(),
+  apiKeyRef: varchar("api_key_ref", { length: 255 }),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow()
+});
+
+// 28. Translation Jobs Table
+export const translationJobs = pgTable("translation_jobs", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  trackId: uuid("track_id").notNull().references(() => subtitles.id, { onDelete: "cascade" }),
+  providerId: uuid("provider_id").references(() => translationProviders.id, { onDelete: "set null" }),
+  status: varchar("status", { length: 50 }).notNull().default("pending"),
+  progress: doublePrecision("progress").notNull().default(0.0),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow()
+});
+
+// 29. Translation Segments Table
+export const translationSegments = pgTable("translation_segments", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  jobId: uuid("job_id").notNull().references(() => translationJobs.id, { onDelete: "cascade" }),
+  cueId: uuid("cue_id").notNull(),
+  sourceText: text("source_text").notNull(),
+  translatedText: text("translated_text"),
+  status: varchar("status", { length: 50 }).notNull().default("pending"),
+  confidence: doublePrecision("confidence"),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow()
+});
+
+// 30. Render Jobs Table
+export const renderJobs = pgTable("render_jobs", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  projectId: uuid("project_id").notNull().references(() => projects.id, { onDelete: "cascade" }),
+  status: varchar("status", { length: 50 }).notNull().default("pending"),
+  progress: doublePrecision("progress").notNull().default(0.0),
+  fileUrl: varchar("file_url", { length: 1024 }),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow()
+});
+
+// 31. Workers Table
+export const workers = pgTable("workers", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  name: varchar("name", { length: 255 }).notNull(),
+  status: varchar("status", { length: 50 }).notNull().default("offline"),
+  lastPing: timestamp("last_ping"),
+  createdAt: timestamp("created_at").notNull().defaultNow()
+});
+
+// 32. Activities Table
+export const activities = pgTable("activities", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+  actionType: varchar("action_type", { length: 100 }).notNull(),
+  description: text("description"),
+  createdAt: timestamp("created_at").notNull().defaultNow()
+});
+
+// 33. Notifications Table
+export const notifications = pgTable("notifications", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  title: varchar("title", { length: 255 }).notNull(),
+  message: text("message").notNull(),
+  isRead: boolean("is_read").notNull().default(false),
+  createdAt: timestamp("created_at").notNull().defaultNow()
+});
+
+// 34. Upload Sessions Table
+export const uploadSessions = pgTable("upload_sessions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+  filename: varchar("filename", { length: 255 }).notNull(),
+  fileSize: bigint("file_size", { mode: "bigint" }).notNull(),
+  mimeType: varchar("mime_type", { length: 100 }),
+  status: varchar("status", { length: 50 }).notNull().default("uploading"),
+  chunkCount: integer("chunk_count").notNull().default(1),
+  uploadedChunks: integer("uploaded_chunks").notNull().default(0),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow()
+});
+

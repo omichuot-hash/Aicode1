@@ -1,0 +1,92 @@
+version: '3.8'
+
+services:
+  nginx-gateway:
+    image: nginx:alpine
+    container_name: filmai-nginx-gateway
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./certs/filmai_platform.crt:/etc/ssl/certs/filmai_platform.crt:ro
+      - ./certs/filmai_platform.key:/etc/ssl/private/filmai_platform.key:ro
+    depends_on:
+      web-frontend:
+        condition: service_healthy
+      orchestrator-backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  orchestrator-backend:
+    build:
+      context: ./services/orchestrator
+      dockerfile: Dockerfile
+    container_name: filmai-backend-prod
+    environment:
+      - REDIS_URL=redis://redis-cluster:6379/0
+      - DATABASE_URL=postgresql://postgres:secretpassword@postgres-cluster:5432/filmai_studio_prod
+      - ENVIRONMENT=production
+    depends_on:
+      postgres-cluster:
+        condition: service_healthy
+      redis-cluster:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/health/liveness"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+
+  web-frontend:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    container_name: filmai-frontend-prod
+    environment:
+      - NODE_ENV=production
+      - NEXT_PUBLIC_API_URL=http://nginx-gateway/api/v1
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  postgres-cluster:
+    image: ankane/pgvector:latest
+    container_name: filmai-postgres-prod
+    environment:
+      POSTGRES_DB: filmai_studio_prod
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: secretpassword
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d filmai_studio_prod"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  redis-cluster:
+    image: redis:7-alpine
+    container_name: filmai-redis-prod
+    command: redis-server --appendonly yes --maxmemory 2gb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
