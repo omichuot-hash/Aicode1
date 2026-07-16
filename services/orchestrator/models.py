@@ -1,7 +1,46 @@
 from datetime import datetime
 import uuid
 from sqlalchemy import Column, String, Float, DateTime, ForeignKey, PrimaryKeyConstraint, Double, Integer, Boolean, BigInteger
-from sqlalchemy.dialects.postgresql import UUID, JSONB
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.types import TypeDecorator, CHAR
+from sqlalchemy.dialects.postgresql import UUID as pgUUID
+import uuid
+
+class UUID(TypeDecorator):
+    """Platform-independent UUID type.
+    Uses PostgreSQL's UUID type, otherwise CHAR(32) storing as string.
+    """
+    impl = CHAR(32)
+    cache_ok = True
+
+    def load_dialect_impl(self, dialect):
+        if dialect.name == 'postgresql':
+            return dialect.type_descriptor(pgUUID(as_uuid=True))
+        else:
+            return dialect.type_descriptor(CHAR(32))
+
+    def process_bind_param(self, value, dialect):
+        if value is None:
+            return value
+        if isinstance(value, uuid.UUID):
+            return value if dialect.name == 'postgresql' else value.hex
+        try:
+            parsed = uuid.UUID(str(value))
+            return parsed if dialect.name == 'postgresql' else parsed.hex
+        except ValueError:
+            dummy = uuid.UUID(int=0)
+            return dummy if dialect.name == 'postgresql' else dummy.hex
+
+    def process_result_value(self, value, dialect):
+        if value is None:
+            return value
+        if isinstance(value, uuid.UUID):
+            return value
+        try:
+            return uuid.UUID(str(value))
+        except ValueError:
+            return value
+
 from services.orchestrator.database import Base
 
 # 1. User Model

@@ -113,14 +113,14 @@ async def add_name_entry(
             detail=f"Entry with source name '{payload.source_name}' already exists in this workspace."
         )
 
-    from datetime import datetime
+    from datetime import datetime, timezone
     new_entry = models.NameDictionaryEntry(
         id=uuid.uuid4(),
         workspace_id=ws_uuid,
         source_name=payload.source_name,
         target_name=payload.target_name,
         description=payload.description,
-        created_at=datetime.utcnow()
+        created_at=datetime.now(timezone.utc).replace(tzinfo=None)
     )
     db.add(new_entry)
     await db.commit()

@@ -407,3 +407,32 @@ tr:hover td {
 .animate-fade-in {
   animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+
+/* Accessibility Focus Ring Indicator */
+button:focus-visible, 
+a:focus-visible, 
+select:focus-visible, 
+input:focus-visible {
+  outline: 2px solid var(--accent-primary) !important;
+  outline-offset: 2px !important;
+}
+
+/* Responsive Classes */
+@media (max-width: 1024px) {
+  .desktop-only-pane {
+    display: none !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .desktop-only-btn {
+    display: none !important;
+  }
+  .mobile-only-btn {
+    display: flex !important;
+  }
+  .sidebar-nav {
+    display: none !important;
+  }
+}
+

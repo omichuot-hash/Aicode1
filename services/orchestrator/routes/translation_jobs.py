@@ -10,13 +10,14 @@ from services.orchestrator import schemas, models
 from services.orchestrator.routes.auth import get_current_user
 from services.orchestrator.chinese_vietnamese.orchestrator import TranslationOrchestrator
 
-router = APIRouter(prefix="/translation", tags=["Translation Core Orchestration"])
+router = APIRouter(prefix="", tags=["Translation Core Orchestration"])
 
 # ─────────────────────────────────────────────────────────────────
 # 1. TRANSLATION JOBS CRUD & ACTIONS
 # ─────────────────────────────────────────────────────────────────
 
-@router.post("/jobs", response_model=schemas.TranslationJobResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/translation-jobs", response_model=schemas.TranslationJobResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/translation/jobs", response_model=schemas.TranslationJobResponse, status_code=status.HTTP_201_CREATED)
 async def create_translation_job(
     payload: schemas.TranslationJobCreate,
     current_user: models.User = Depends(get_current_user),
@@ -45,8 +46,8 @@ async def create_translation_job(
     if not subtitle:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Subtitle track not found.")
 
-    from datetime import datetime
-    now = datetime.utcnow()
+    from datetime import datetime, timezone
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
     new_job = models.TranslationJob(
         id=uuid.uuid4(),
         track_id=sub_uuid,
@@ -60,7 +61,37 @@ async def create_translation_job(
     return new_job
 
 
-@router.get("/jobs/{job_id}", response_model=schemas.TranslationJobResponse)
+@router.get("/translation-jobs", response_model=List[schemas.TranslationJobResponse])
+async def list_translation_jobs(
+    workspace_id: str,
+    current_user: models.User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """Retrieves list of all past translation jobs in the workspace."""
+    ws_uuid = uuid.UUID(workspace_id)
+    member_res = await db.execute(
+        select(models.WorkspaceMember)
+        .where(
+            models.WorkspaceMember.workspace_id == ws_uuid,
+            models.WorkspaceMember.user_id == current_user.id
+        )
+    )
+    if not member_res.scalars().first():
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied.")
+
+    res = await db.execute(
+        select(models.TranslationJob)
+        .join(models.Subtitle, models.TranslationJob.track_id == models.Subtitle.id)
+        .join(models.VideoClip, models.Subtitle.video_clip_id == models.VideoClip.id)
+        .join(models.Scene, models.VideoClip.scene_id == models.Scene.id)
+        .join(models.Project, models.Scene.project_id == models.Project.id)
+        .where(models.Project.workspace_id == ws_uuid)
+    )
+    return res.scalars().all()
+
+
+@router.get("/translation-jobs/{job_id}", response_model=schemas.TranslationJobResponse)
+@router.get("/translation/jobs/{job_id}", response_model=schemas.TranslationJobResponse)
 async def get_translation_job(
     job_id: str,
     current_user: models.User = Depends(get_current_user),
@@ -77,7 +108,8 @@ async def get_translation_job(
     return job
 
 
-@router.post("/jobs/{job_id}/start", status_code=status.HTTP_200_OK)
+@router.post("/translation-jobs/{job_id}/start", status_code=status.HTTP_200_OK)
+@router.post("/translation/jobs/{job_id}/start", status_code=status.HTTP_200_OK)
 async def start_translation_job(
     job_id: str,
     current_user: models.User = Depends(get_current_user),
@@ -105,6 +137,7 @@ async def start_translation_job(
     async def process_translation():
         # Get DB Session inside async task safely
         from services.orchestrator.database import AsyncSessionLocal
+        from services.orchestrator.subtitle_parser import compile_to_srt, compile_to_vtt
         async with AsyncSessionLocal() as session:
             try:
                 # 1. Fetch sub track content
@@ -112,17 +145,19 @@ async def start_translation_job(
                     select(models.Subtitle).where(models.Subtitle.id == job.track_id)
                 )
                 subtitle = sub_res.scalars().first()
-                if not subtitle or not subtitle.srt_content:
+                if not subtitle or not subtitle.timestamps_json:
                     job.status = "failed"
                     await session.commit()
                     return
 
-                # Parse simple lines or fake cues
-                cues = [line for line in subtitle.srt_content.split("\n") if line.strip()]
+                # Parse cues from timestamps_json
+                cues = list(subtitle.timestamps_json)
                 total = len(cues)
                 if total == 0:
-                    job.status = "completed"
-                    job.progress = 100.0
+                    active_job = await session.get(models.TranslationJob, job_uuid)
+                    if active_job:
+                        active_job.status = "completed"
+                        active_job.progress = 100.0
                     await session.commit()
                     return
 
@@ -131,21 +166,41 @@ async def start_translation_job(
                     select(models.VideoClip).where(models.VideoClip.id == subtitle.video_clip_id)
                 )
                 clip = clip_res.scalars().first()
+                scene_res = await session.execute(
+                    select(models.Scene).where(models.Scene.id == clip.scene_id)
+                )
+                scene = scene_res.scalars().first()
                 proj_res = await session.execute(
-                    select(models.Project).where(models.Project.id == clip.project_id)
+                    select(models.Project).where(models.Project.id == scene.project_id)
                 )
                 project = proj_res.scalars().first()
 
                 orchestrator = TranslationOrchestrator(session)
-                translated_lines = []
+                
+                # Fetch custom glossary
+                custom_glossary = {}
+                try:
+                    glossary_res = await session.execute(
+                        select(models.GlossaryEntry)
+                        .join(models.Glossary, models.GlossaryEntry.glossary_id == models.Glossary.id)
+                        .where(models.Glossary.workspace_id == project.workspace_id)
+                    )
+                    entries = glossary_res.scalars().all()
+                    for e in entries:
+                        custom_glossary[e.source_text] = (e.target_text, e.priority)
+                except Exception:
+                    pass
 
                 for idx, cue in enumerate(cues):
                     # Call translation pipeline with orchestrator
                     res = await orchestrator.translate_cue(
-                        text=cue,
-                        workspace_id=project.workspace_id
+                        text=cue.get("text", ""),
+                        workspace_id=project.workspace_id,
+                        custom_glossary=custom_glossary
                     )
-                    translated_lines.append(res["final_text"])
+                    cue["translated_text"] = res["final_text"]
+                    cue["status"] = "translated"
+                    cue["confidence"] = res.get("confidence", 0.92)
 
                     # Update progress
                     pct = round(((idx + 1) / total) * 100.0, 2)
@@ -158,12 +213,26 @@ async def start_translation_job(
 
                 # Merge translated output and save
                 active_job = await session.get(models.TranslationJob, job_uuid)
-                active_job.status = "completed"
+                if active_job:
+                    active_job.status = "completed"
                 
-                # Save translated subtitles VTT/SRT back
+                # Save translated subtitles back
                 active_sub = await session.get(models.Subtitle, job.track_id)
                 if active_sub:
-                    active_sub.vtt_content = "\n".join(translated_lines)
+                    active_sub.timestamps_json = cues
+                    srt_cards = []
+                    vtt_cards = []
+                    for c in cues:
+                        card_dict = {
+                            "sequence": c.get("sequence"),
+                            "start_time_ms": c["start_time_ms"],
+                            "end_time_ms": c["end_time_ms"],
+                            "text": c.get("translated_text") or c.get("text", "")
+                        }
+                        srt_cards.append(card_dict)
+                        vtt_cards.append(card_dict)
+                    active_sub.srt_content = compile_to_srt(srt_cards)
+                    active_sub.vtt_content = compile_to_vtt(vtt_cards)
                 await session.commit()
 
             except Exception as e:
@@ -177,7 +246,8 @@ async def start_translation_job(
     return {"status": "started", "job_id": job_id}
 
 
-@router.post("/jobs/{job_id}/retry", status_code=status.HTTP_200_OK)
+@router.post("/translation-jobs/{job_id}/retry", status_code=status.HTTP_200_OK)
+@router.post("/translation/jobs/{job_id}/retry", status_code=status.HTTP_200_OK)
 async def retry_translation_job(
     job_id: str,
     current_user: models.User = Depends(get_current_user),
@@ -200,7 +270,8 @@ async def retry_translation_job(
     return await start_translation_job(job_id, current_user, db)
 
 
-@router.post("/jobs/{job_id}/cancel", status_code=status.HTTP_200_OK)
+@router.post("/translation-jobs/{job_id}/cancel", status_code=status.HTTP_200_OK)
+@router.post("/translation/jobs/{job_id}/cancel", status_code=status.HTTP_200_OK)
 async def cancel_translation_job(
     job_id: str,
     current_user: models.User = Depends(get_current_user),
@@ -220,7 +291,8 @@ async def cancel_translation_job(
     return {"status": "cancelled", "job_id": job_id}
 
 
-@router.get("/providers", response_model=List[schemas.ProviderHealthResponse])
+@router.get("/translation-jobs/providers", response_model=List[schemas.ProviderHealthResponse])
+@router.get("/translation/providers", response_model=List[schemas.ProviderHealthResponse])
 async def list_translation_providers(
     current_user: models.User = Depends(get_current_user)
 ):

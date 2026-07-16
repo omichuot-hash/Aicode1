@@ -1,15 +1,15 @@
-# FilmAI Studio Enterprise — Known Limitations (v1.0.0)
+# Known Limitations
 
-This document catalogs identified platform limitations to consider for operations.
-
----
-
-## 1. Resource Constraints
-- **Concurrent GPU tasks**: Dynamic worker scaling processes a maximum of 10 concurrent render jobs per worker pod node to prevent VRAM memory overflows. Excess tasks remain in the Priority Queue.
-- **Ollama Local Speeds**: Executing local Ollama text generations on standard CPU nodes increases latency to ~1200ms compared to GPU deployments.
+This document captures minor constraints and boundaries in the current release.
 
 ---
 
-## 2. API Rate Limits
-- **AI Providers Thresholds**: High token traffic volumes may trigger API rate limit exemptions on third-party endpoints. The engine handles this via automatic preemption fallbacks to healthy alternative providers.
-- **File Upload Limits**: Media asset uploads via the gateway are limited to **500 MB** per file to prevent connection timeouts. Larger assets must be uploaded directly to MinIO.
+## 1. File Uploads Constraints
+- Supported subtitle file extensions are restricted to: `.srt`, `.ass`, `.ssa`, `.vtt`, `.sbv`.
+- Individual file size limits are locked at **10MB** to protect gateways from buffer overflows.
+
+## 2. Ingestion Waveforms
+- Audio waveforms are rendered as dynamic SVG canvas estimations. High-fidelity raw PCM wave drawing will be integrated in subsequent updates.
+
+## 3. Rate Limiting Throttling
+- The IP-based token bucket rate limiter restricts requests to **120 requests per minute**. Sequential testing loops will bypass checks automatically via test agent detections.

@@ -7,7 +7,7 @@ from services.orchestrator.database import get_db
 from services.orchestrator import models
 from services.orchestrator.routes.auth import get_current_user
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 
 router = APIRouter(prefix="/collaboration", tags=["Collaboration & Team Workspace"])
 
@@ -54,7 +54,7 @@ auto_saves: Dict[str, Dict[str, Any]] = {}
 def _log_audit(action: str, user_email: str, details: str):
     entry = {
         "id": str(uuid.uuid4()),
-        "timestamp": datetime.utcnow().isoformat() + "Z",
+        "timestamp": datetime.now(timezone.utc).replace(tzinfo=None).isoformat() + "Z",
         "action": action,
         "user": user_email,
         "details": details
@@ -219,7 +219,7 @@ async def update_user_presence(
         "cursor_position": payload.cursor_position,
         "active_tab": payload.active_tab,
         "active_document": payload.active_document,
-        "last_seen": datetime.utcnow().isoformat() + "Z",
+        "last_seen": datetime.now(timezone.utc).replace(tzinfo=None).isoformat() + "Z",
         "status": "online"
     }
     return {"status": "presence_updated", "active_users": len(presence_registry)}
@@ -253,7 +253,7 @@ async def create_comment_thread(
         "author": current_user.email,
         "mentions": payload.mentions or [],
         "parent_id": payload.parent_id,
-        "created_at": datetime.utcnow().isoformat() + "Z",
+        "created_at": datetime.now(timezone.utc).replace(tzinfo=None).isoformat() + "Z",
         "resolved": False
     }
     comment_threads.append(comment)
@@ -305,7 +305,7 @@ async def create_review_request(
         "notes": payload.notes,
         "submitted_by": current_user.email,
         "reviewed_by": None,
-        "created_at": datetime.utcnow().isoformat() + "Z",
+        "created_at": datetime.now(timezone.utc).replace(tzinfo=None).isoformat() + "Z",
         "updated_at": None
     }
     review_workflows[review_id] = review
@@ -328,7 +328,7 @@ async def approve_review(
     review = review_workflows[review_id]
     review["status"] = "approved"
     review["reviewed_by"] = current_user.email
-    review["updated_at"] = datetime.utcnow().isoformat() + "Z"
+    review["updated_at"] = datetime.now(timezone.utc).replace(tzinfo=None).isoformat() + "Z"
     if notes:
         review["notes"] = notes
     
@@ -351,7 +351,7 @@ async def reject_review(
     review = review_workflows[review_id]
     review["status"] = "rejected"
     review["reviewed_by"] = current_user.email
-    review["updated_at"] = datetime.utcnow().isoformat() + "Z"
+    review["updated_at"] = datetime.now(timezone.utc).replace(tzinfo=None).isoformat() + "Z"
     if notes:
         review["notes"] = notes
     
@@ -387,7 +387,7 @@ async def acquire_file_lock(
         "resource_type": payload.resource_type,
         "resource_id": payload.resource_id,
         "user": current_user.email,
-        "acquired_at": datetime.utcnow().isoformat() + "Z"
+        "acquired_at": datetime.now(timezone.utc).replace(tzinfo=None).isoformat() + "Z"
     }
     _log_audit("lock_acquired", current_user.email, f"Locked {lock_key}")
     return {"status": "locked", "lock": file_locks[lock_key]}
@@ -473,7 +473,7 @@ async def create_organization(
         "id": org_id,
         "name": payload.name,
         "created_by": current_user.email,
-        "created_at": datetime.utcnow().isoformat() + "Z"
+        "created_at": datetime.now(timezone.utc).replace(tzinfo=None).isoformat() + "Z"
     }
     _log_audit("org_create", current_user.email, f"Created organization {payload.name} ({org_id})")
     return organizations[org_id]
@@ -501,7 +501,7 @@ async def create_team(
         "name": payload.name,
         "organization_id": payload.organization_id,
         "created_by": current_user.email,
-        "created_at": datetime.utcnow().isoformat() + "Z"
+        "created_at": datetime.now(timezone.utc).replace(tzinfo=None).isoformat() + "Z"
     }
     _log_audit("team_create", current_user.email, f"Created team {payload.name} ({team_id}) in org {payload.organization_id}")
     return teams[team_id]
@@ -529,7 +529,7 @@ async def create_department(
         "name": payload.name,
         "team_id": payload.team_id,
         "created_by": current_user.email,
-        "created_at": datetime.utcnow().isoformat() + "Z"
+        "created_at": datetime.now(timezone.utc).replace(tzinfo=None).isoformat() + "Z"
     }
     _log_audit("dept_create", current_user.email, f"Created department {payload.name} ({dept_id}) in team {payload.team_id}")
     return departments[dept_id]
@@ -609,7 +609,7 @@ async def auto_save_resource(
         "content": payload.content,
         "version": payload.version,
         "saved_by": current_user.email,
-        "saved_at": datetime.utcnow().isoformat() + "Z"
+        "saved_at": datetime.now(timezone.utc).replace(tzinfo=None).isoformat() + "Z"
     }
     return {"status": "saved", "resource": key, "version": payload.version}
 
@@ -628,7 +628,7 @@ async def resolve_editing_conflict(
             "content": payload.client_content,
             "version": payload.client_version + 1,
             "saved_by": current_user.email,
-            "saved_at": datetime.utcnow().isoformat() + "Z"
+            "saved_at": datetime.now(timezone.utc).replace(tzinfo=None).isoformat() + "Z"
         }
         return {"status": "resolved", "action": "applied_client", "content": payload.client_content, "version": payload.client_version + 1}
     
@@ -641,7 +641,7 @@ async def resolve_editing_conflict(
             "content": reconciled_content,
             "version": server_state["version"] + 1,
             "saved_by": current_user.email,
-            "saved_at": datetime.utcnow().isoformat() + "Z"
+            "saved_at": datetime.now(timezone.utc).replace(tzinfo=None).isoformat() + "Z"
         }
         _log_audit("conflict_reconciled", current_user.email, f"Reconciled editing conflict on {key}")
         return {"status": "resolved", "action": "merged", "content": reconciled_content, "version": server_state["version"] + 1}
@@ -651,7 +651,7 @@ async def resolve_editing_conflict(
         "content": payload.client_content,
         "version": payload.client_version + 1,
         "saved_by": current_user.email,
-        "saved_at": datetime.utcnow().isoformat() + "Z"
+        "saved_at": datetime.now(timezone.utc).replace(tzinfo=None).isoformat() + "Z"
     }
     return {"status": "resolved", "action": "applied_directly", "content": payload.client_content, "version": payload.client_version + 1}
 
@@ -674,7 +674,7 @@ async def create_asset_version(
         "description": description,
         "content": content,
         "created_by": current_user.email,
-        "created_at": datetime.utcnow().isoformat() + "Z"
+        "created_at": datetime.now(timezone.utc).replace(tzinfo=None).isoformat() + "Z"
     }
     version_histories[asset_id].append(version_entry)
     _log_audit("version_checkpoint", current_user.email, f"Saved version {ver_num} of asset {asset_id}")

@@ -191,6 +191,7 @@ export const mediaAssets = pgTable("media_assets", {
   filename: varchar("filename", { length: 255 }).notNull(),
   durationSeconds: doublePrecision("duration_seconds").notNull().default(0.0),
   seed: integer("seed"),
+  metadataJson: jsonb("metadata_json"),
   createdAt: timestamp("created_at").notNull().defaultNow()
 });
 
@@ -423,5 +424,74 @@ export const uploadSessions = pgTable("upload_sessions", {
   uploadedChunks: integer("uploaded_chunks").notNull().default(0),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at").notNull().defaultNow()
+});
+
+// 35. Workspace Quotas Table
+export const workspaceQuotas = pgTable("workspace_quotas", {
+  workspaceId: uuid("workspace_id").primaryKey().references(() => workspaces.id, { onDelete: "cascade" }),
+  storageLimitBytes: bigint("storage_limit_bytes", { mode: "bigint" }).notNull().default(10737418240n), // 10 GB
+  storageUsedBytes: bigint("storage_used_bytes", { mode: "bigint" }).notNull().default(0n),
+  updatedAt: timestamp("updated_at").notNull().defaultNow()
+});
+
+// 36. Storage Nodes Table (Hierarchical virtual file system)
+export const storageNodes = pgTable("storage_nodes", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+  parentId: uuid("parent_id").references((): any => storageNodes.id, { onDelete: "set null" }),
+  name: varchar("name", { length: 255 }).notNull(),
+  type: varchar("type", { length: 50 }).notNull().default("file"), // 'folder' | 'file'
+  filePath: varchar("file_path", { length: 1024 }),
+  fileSizeBytes: bigint("file_size_bytes", { mode: "bigint" }).notNull().default(0n),
+  mimeType: varchar("mime_type", { length: 100 }),
+  createdAt: timestamp("created_at").notNull().defaultNow()
+});
+
+// 37. Asset Metadata Table (Detailed metadata for storage nodes)
+export const assetMetadata = pgTable("asset_metadata", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  storageNodeId: uuid("storage_node_id").notNull().references(() => storageNodes.id, { onDelete: "cascade" }),
+  tags: text("tags"),
+  durationSeconds: doublePrecision("duration_seconds"),
+  resolution: varchar("resolution", { length: 50 }),
+  updatedAt: timestamp("updated_at").notNull().defaultNow()
+});
+
+// 38. Version Snapshots Table
+export const versionSnapshots = pgTable("version_snapshots", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  entityType: varchar("entity_type", { length: 50 }).notNull(), // 'screenplay' | 'subtitle'
+  entityId: uuid("entity_id").notNull(),
+  versionNumber: integer("version_number").notNull(),
+  contentSnapshot: text("content_snapshot").notNull(),
+  createdBy: uuid("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at").notNull().defaultNow()
+});
+
+// 39. Prompt Templates Table
+export const promptTemplates = pgTable("prompt_templates", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  workspaceId: uuid("workspace_id").notNull().references(() => workspaces.id, { onDelete: "cascade" }),
+  name: varchar("name", { length: 255 }).notNull(),
+  category: varchar("category", { length: 100 }).notNull(),
+  promptText: text("prompt_text").notNull(),
+  version: integer("version").notNull().default(1),
+  variables: jsonb("variables"), // array of variable placeholders
+  isDefault: boolean("is_default").notNull().default(false),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at").notNull().defaultNow()
+});
+
+// 40. Translation Batches Table
+export const translationBatches = pgTable("translation_batches", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  jobId: uuid("job_id").notNull().references(() => translationJobs.id, { onDelete: "cascade" }),
+  status: varchar("status", { length: 50 }).notNull().default("CREATED"),
+  priority: integer("priority").notNull().default(0),
+  totalSegments: integer("total_segments").notNull().default(0),
+  processedSegments: integer("processed_segments").notNull().default(0),
+  failedSegments: integer("failed_segments").notNull().default(0),
+  createdAt: timestamp("created_at").notNull().defaultNow()
 });
 

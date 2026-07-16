@@ -1,6 +1,6 @@
 from typing import List, Dict, Any, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 from services.orchestrator import models
 from services.orchestrator.routes.auth import get_current_user
 import uuid
@@ -39,11 +39,10 @@ class WorkflowNode(BaseModel):
     data: Optional[Dict[str, Any]] = None
 
 class WorkflowConnection(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
     from_node: str = Field(..., alias="from")
     to_node: str = Field(..., alias="to")
-
-    class Config:
-        populate_by_name = True
 
 class WorkflowSavePayload(BaseModel):
     id: Optional[str] = None
@@ -95,7 +94,7 @@ async def save_workflow(payload: WorkflowSavePayload, current_user: models.User 
         "id": flow_id,
         "name": payload.name,
         "version": version,
-        "nodes": [n.dict() for n in payload.nodes],
+        "nodes": [n.model_dump() for n in payload.nodes],
         "connections": connections_list,
         "variables": payload.variables or {},
         "history": history
@@ -160,7 +159,7 @@ async def import_workflow(payload: WorkflowSavePayload, current_user: models.Use
         "id": flow_id,
         "name": f"{payload.name} (Imported)",
         "version": 1,
-        "nodes": [n.dict() for n in payload.nodes],
+        "nodes": [n.model_dump() for n in payload.nodes],
         "connections": connections_list,
         "variables": payload.variables or {},
         "history": [

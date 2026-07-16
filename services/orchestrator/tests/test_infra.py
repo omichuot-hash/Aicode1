@@ -138,6 +138,32 @@ def test_health_metrics_endpoint():
     assert "queue_broker" in data
     assert "resources" in data
 
+def test_rate_limiter_middleware():
+    from fastapi import FastAPI
+    from services.orchestrator.infrastructure.rate_limiter import RateLimitMiddleware
+    
+    dummy_app = FastAPI()
+    dummy_app.add_middleware(RateLimitMiddleware, max_requests=2, window_seconds=60)
+    
+    @dummy_app.get("/test")
+    def test_route():
+        return {"ok": True}
+        
+    client = TestClient(dummy_app)
+    
+    # 1. First request
+    res1 = client.get("/test")
+    assert res1.status_code == 200
+    
+    # 2. Second request
+    res2 = client.get("/test")
+    assert res2.status_code == 200
+    
+    # 3. Third request should fail with 429
+    res3 = client.get("/test")
+    assert res3.status_code == 429
+    assert res3.json()["error_code"] == "RATE_LIMIT_EXCEEDED"
+
 def time_now_ms() -> int:
     import time
     return int(time.time() * 1000)

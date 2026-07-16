@@ -788,26 +788,23 @@ async def get_track_cues(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Subtitle track not found")
 
     # Authorize workspace membership
-    clip_res = await db.execute(
-        select(models.VideoClip)
-        .join(models.Scene, models.VideoClip.scene_id == models.Scene.id)
-        .join(models.Project, models.Scene.project_id == models.Project.id)
+    project_res = await db.execute(
+        select(models.Project)
+        .join(models.Scene, models.Project.id == models.Scene.project_id)
+        .join(models.VideoClip, models.Scene.id == models.VideoClip.scene_id)
         .where(models.VideoClip.id == subtitle.video_clip_id)
     )
-    clip = clip_res.scalars().first()
-    if clip:
-        proj_res = await db.execute(select(models.Project).where(models.Project.id == clip.scene.project_id))
-        project = proj_res.scalars().first()
-        if project:
-            m_res = await db.execute(
-                select(models.WorkspaceMember)
-                .where(
-                    models.WorkspaceMember.workspace_id == project.workspace_id,
-                    models.WorkspaceMember.user_id == current_user.id
-                )
+    project = project_res.scalars().first()
+    if project:
+        m_res = await db.execute(
+            select(models.WorkspaceMember)
+            .where(
+                models.WorkspaceMember.workspace_id == project.workspace_id,
+                models.WorkspaceMember.user_id == current_user.id
             )
-            if not m_res.scalars().first():
-                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied.")
+        )
+        if not m_res.scalars().first():
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied.")
 
     cues = subtitle.timestamps_json or []
     cues_with_ids = []

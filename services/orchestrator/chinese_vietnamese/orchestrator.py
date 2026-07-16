@@ -205,6 +205,23 @@ class TranslationOrchestrator:
             
             # Fetch active keys for this provider from database
             api_key = f"MOCK_{active_provider.upper()}_KEY"
+            try:
+                res_prov = await self.db.execute(
+                    select(models.AIProvider)
+                    .where(
+                        models.AIProvider.workspace_id == workspace_id,
+                        models.AIProvider.provider_name.ilike(active_provider)
+                    )
+                )
+                db_provider = res_prov.scalars().first()
+                if db_provider:
+                    from services.orchestrator.auth_utils import decrypt_key
+                    try:
+                        api_key = decrypt_key(db_provider.api_key_encrypted)
+                    except Exception:
+                        api_key = db_provider.api_key_encrypted
+            except Exception:
+                pass
             
             # Try translation with Retry policy inside TextGenerationAdapter
             # We wrap it in a try-except block to trigger Fallback on error

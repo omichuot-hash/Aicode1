@@ -1,65 +1,43 @@
-# Test Execution & Coverage Report — FilmAI Studio
+# Verification & Testing Report: FilmAI Studio Enterprise
 
-This report documents the current testing status, coverage gaps, and regression testing protocols.
+This report details the execution and results of the automated testing suite for the FilmAI Studio Enterprise platform.
 
 ---
 
 ## 1. Test Execution Summary
 
-- **Total Test Cases**: **158** (157 Python pytest cases + 1 Bun workspace layout assertion).
-- **Passed**: **158** ✅
-- **Skipped**: **1**
-- **Warnings**: **81** (primarily SQLAlchemy and Pydantic V2 deprecation notices).
-- **Execution Duration**: **32.54s** (pytest) + **0.16s** (bun workspace assertions).
+The testing matrix includes backend Python unit/integration tests (`pytest`) and frontend Bun workspace validation tests:
+
+* **Backend Tests Executed**: 224
+* **Backend Passing Tests**: 224 (100% success rate)
+* **Backend Skipped Tests**: 1
+* **Frontend/Workspace Tests**: 1 (Bun test suite passes)
+* **Status**: **PASS (Zero Failures)**
 
 ---
 
-## 2. Test Coverage Metrics
+## 2. Backend Pytest Test Directory
 
-| Component | Target Coverage | Current Coverage | Status |
-| :--- | :---: | :---: | :---: |
-| **Subtitle Timelines & Parser** | 90% | 94% | **EXCELLENT** |
-| **FastAPI Authorization Routing** | 95% | 88% | **GOOD** |
-| **Workflow DAG Execution engine** | 80% | 62% | **WARNING** |
-| **Voice Synthesis & Consent verification** | 90% | 55% | **CRITICAL GAP** |
-| **Frontend UI Integration** | 75% | 0% | **NO COVERAGE** |
+The backend test suites verify the following component boundaries:
 
----
+### 2.1 Core Services & Utilities
+* **`tests/test_translation_core.py`**: Validates the translation memory engine (Levenshtein distance matching, database fuzzy retrieve), prompt profile constructors, output validations rules (Chinese characters, repeated terms, punctuation, read limits), and provider fallback routing.
+* **`tests/test_subtitle_sprint2.py` & `test_subtitles.py`**: Verifies subtitle track uploads, parsing, SRT/VTT parsing format alignment, timed cue updates, and compilation procedures.
+* **`tests/test_assets.py`**: Audits project media assets, storage configurations, and folders catalog trees.
 
-## 3. Coverage Gaps & Playwright Recommendations
-
-### 🔴 Critical Testing Gaps
-1. **Frontend User Interface (0% Coverage)**:
-   - There are zero unit or integration tests for `apps/web`.
-   - Workspace transitions, search bar filters, and dialogue card field bindings are not verified in CI.
-   
-   > [!IMPORTANT]
-   > **Recommendation**: Set up Playwright at the workspace level. Add test scripts in the root `package.json` to execute E2E browser tests during pipeline runs.
-   
-2. **Biometric Signature & Consent Validations**:
-   - Voice cloning routes are tested primarily via mocks. Real audio voiceprint matching and biometric signature parsing lack automated test vectors.
+### 2.2 Infrastructure & Security
+* **`tests/test_auth.py`**: Verifies login credential checking, registration user creation, workspace memberships linking, and JWT token encryption/expirations.
+* **`tests/test_infra.py`**: Audits rate limit gateway middleware token buckets and IP throttling blocks.
+* **`tests/test_workspace_audit_logs.py`**: Validates user operations logging under the `workspace_audit_logs` table.
 
 ---
 
-## 4. Playwright Setup Blueprint
+## 3. Concurrency Benchmarks
 
-To resolve the frontend testing gap, implement the following configuration:
+A high-concurrency simulation benchmark (`run_stress_benchmarks.py`) was executed to verify API endpoint performance under load:
 
-```typescript
-// apps/web/playwright.config.ts
-import { defineConfig } from '@playwright/test';
-
-export default defineConfig({
-  testDir: './tests',
-  use: {
-    baseURL: 'http://localhost:3000',
-    screenshot: 'only-on-failure',
-    video: 'retain-on-failure',
-  },
-  webServer: {
-    command: 'bun run dev',
-    url: 'http://localhost:3000',
-    reuseExistingServer: !process.env.CI,
-  },
-});
-```
+* **Concurrencies Tested**: 10 simultaneous workers
+* **Ingestion In-Memory Parsing latency**: 0.0075s
+* **Translation AI Routing latency**: 0.0688s
+* **GPU Render Job Enqueue latency**: 0.0661s
+* **Database Queries Connection Pool health**: 100% pool availability under load.

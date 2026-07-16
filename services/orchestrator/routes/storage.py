@@ -76,7 +76,7 @@ async def create_storage_node(
         )
 
     # Initialize created_at
-    from datetime import datetime
+    from datetime import datetime, timezone
     new_node = models.StorageNode(
         id=uuid.uuid4(),
         workspace_id=ws_uuid,
@@ -86,7 +86,7 @@ async def create_storage_node(
         file_path=f"/storage/{payload.name}" if payload.type == "file" else None,
         file_size_bytes=payload.file_size_bytes,
         mime_type=payload.mime_type,
-        created_at=datetime.utcnow()
+        created_at=datetime.now(timezone.utc).replace(tzinfo=None)
     )
     
     # Update quota if it is a file
@@ -152,7 +152,7 @@ async def upload_chunk(
             )
 
         # Create database file record
-        from datetime import datetime
+        from datetime import datetime, timezone
         new_node = models.StorageNode(
             id=uuid.uuid4(),
             workspace_id=ws_uuid,
@@ -161,7 +161,7 @@ async def upload_chunk(
             file_path=final_file_path,
             file_size_bytes=file_size,
             mime_type="application/octet-stream",
-            created_at=datetime.utcnow()
+            created_at=datetime.now(timezone.utc).replace(tzinfo=None)
         )
         quota.storage_used_bytes += file_size
         db.add(new_node)

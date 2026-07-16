@@ -1,7 +1,7 @@
 from datetime import datetime
 import uuid
 from typing import Optional, List, Dict, Any, Union
-from pydantic import BaseModel, Field, BeforeValidator
+from pydantic import BaseModel, Field, BeforeValidator, ConfigDict
 from typing import Annotated
 import re
 
@@ -29,13 +29,12 @@ class UserLogin(BaseModel):
     password: str
 
 class UserResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: Union[uuid.UUID, str]
     email: EmailStr
     role: str
     created_at: datetime
-
-    class Config:
-        from_attributes = True
 
 # Token Schemas
 class Token(BaseModel):
@@ -49,13 +48,12 @@ class TokenData(BaseModel):
 
 # Workspace Schemas
 class WorkspaceResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: Union[uuid.UUID, str]
     name: str
     credits: float
     created_at: datetime
-
-    class Config:
-        from_attributes = True
 
 # Project Schemas
 class ProjectCreate(BaseModel):
@@ -64,15 +62,14 @@ class ProjectCreate(BaseModel):
     aspect_ratio: str = Field("16:9", pattern="^(16:9|9:16|1:1)$")
 
 class ProjectResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: Union[uuid.UUID, str]
     workspace_id: Union[uuid.UUID, str]
     name: str
     description: Optional[str] = None
     aspect_ratio: str
     created_at: datetime
-
-    class Config:
-        from_attributes = True
 
 # AI Provider Schemas
 class AIProviderCreate(BaseModel):
@@ -81,14 +78,13 @@ class AIProviderCreate(BaseModel):
     model_configs: Optional[dict] = None
 
 class AIProviderResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: Union[uuid.UUID, str]
     workspace_id: Union[uuid.UUID, str]
     provider_name: str
     model_configs: Optional[dict] = None
     created_at: datetime
-
-    class Config:
-        from_attributes = True
 
 # Subtitle Studio Schemas (Sprint 2.5)
 class SubtitleCardSchema(BaseModel):
@@ -152,6 +148,8 @@ class CharacterCreate(BaseModel):
     voice_settings: Optional[VoiceSettings] = None
 
 class CharacterResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: Union[uuid.UUID, str]
     project_id: Union[uuid.UUID, str]
     name: str
@@ -161,9 +159,6 @@ class CharacterResponse(BaseModel):
     voice_settings: Optional[dict] = None
     character_metadata: Optional[dict] = None
     created_at: datetime
-
-    class Config:
-        from_attributes = True
 
 # TTS Engine Schemas
 class TTSRequest(BaseModel):
@@ -243,6 +238,8 @@ class MediaAssetCreate(BaseModel):
     seed: Optional[int] = None
 
 class MediaAssetResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: Union[uuid.UUID, str]
     project_id: Union[uuid.UUID, str]
     file_url: str
@@ -252,9 +249,6 @@ class MediaAssetResponse(BaseModel):
     seed: Optional[int] = None
     metadata_json: Optional[dict] = None
     created_at: datetime
-
-    class Config:
-        from_attributes = True
 
 # QC Schemas
 class QCWarnItem(BaseModel):
@@ -291,6 +285,8 @@ class ScreenplaySavePayload(BaseModel):
     version_description: Optional[str] = None
 
 class ScreenplayResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: Union[uuid.UUID, str]
     project_id: Union[uuid.UUID, str]
     fountain_content: str
@@ -298,22 +294,20 @@ class ScreenplayResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
-
 class ScreenplayVersionResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     version: int
     description: Optional[str] = None
     created_at: datetime
-
-    class Config:
-        from_attributes = True
 
 class ScreenplayCommentCreate(BaseModel):
     line_number: int
     comment_text: str
 
 class ScreenplayCommentResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: Union[uuid.UUID, str]
     screenplay_id: Union[uuid.UUID, str]
     user_id: Union[uuid.UUID, str]
@@ -321,15 +315,14 @@ class ScreenplayCommentResponse(BaseModel):
     comment_text: str
     created_at: datetime
 
-    class Config:
-        from_attributes = True
-
 class AIActionPayload(BaseModel):
     action: str
     target_text: str
     tone_profile: Optional[str] = "dramatic"
 
 class StoryboardFrameResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: Union[uuid.UUID, str]
     project_id: Union[uuid.UUID, str]
     scene_id: Optional[Union[uuid.UUID, str]] = None
@@ -346,10 +339,9 @@ class StoryboardFrameResponse(BaseModel):
     version: int
     created_at: datetime
 
-    class Config:
-        from_attributes = True
-
 class SceneCompositionResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: Union[uuid.UUID, str]
     scene_id: Union[uuid.UUID, str]
     camera_preset: Optional[str] = None
@@ -363,8 +355,34 @@ class SceneCompositionResponse(BaseModel):
     version: int
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+
+# Scene Schemas
+class SceneCreate(BaseModel):
+    scene_number: int = Field(..., ge=1)
+    title: str = Field(..., min_length=1, max_length=255)
+    setting: Optional[str] = None
+    location: Optional[str] = None
+    time_of_day: Optional[str] = None
+
+class SceneUpdate(BaseModel):
+    scene_number: Optional[int] = Field(None, ge=1)
+    title: Optional[str] = Field(None, min_length=1, max_length=255)
+    setting: Optional[str] = None
+    location: Optional[str] = None
+    time_of_day: Optional[str] = None
+
+class SceneResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: Union[uuid.UUID, str]
+    project_id: Union[uuid.UUID, str]
+    scene_number: int
+    title: str
+    setting: Optional[str] = None
+    location: Optional[str] = None
+    time_of_day: Optional[str] = None
+    created_at: datetime
+    updated_at: datetime
 
 
 # Glossary & Dictionary Schemas
@@ -374,15 +392,14 @@ class GlossaryCreate(BaseModel):
     target_lang: Optional[str] = "vi-VN"
 
 class GlossaryResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: Union[uuid.UUID, str]
     workspace_id: Union[uuid.UUID, str]
     name: str
     source_lang: str
     target_lang: str
     created_at: datetime
-
-    class Config:
-        from_attributes = True
 
 class GlossaryEntryCreate(BaseModel):
     source_text: str
@@ -391,6 +408,8 @@ class GlossaryEntryCreate(BaseModel):
     priority: Optional[int] = 0
 
 class GlossaryEntryResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: Union[uuid.UUID, str]
     glossary_id: Union[uuid.UUID, str]
     source_text: str
@@ -399,24 +418,20 @@ class GlossaryEntryResponse(BaseModel):
     priority: int
     created_at: datetime
 
-    class Config:
-        from_attributes = True
-
 class NameDictionaryEntryCreate(BaseModel):
     source_name: str
     target_name: str
     description: Optional[str] = None
 
 class NameDictionaryEntryResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: Union[uuid.UUID, str]
     workspace_id: Union[uuid.UUID, str]
     source_name: str
     target_name: str
     description: Optional[str]
     created_at: datetime
-
-    class Config:
-        from_attributes = True
 
 # Translation Pipeline Schemas
 class PipelineProtectRequest(BaseModel):
@@ -466,6 +481,8 @@ class TranslationJobCreate(BaseModel):
     prompt_profile: Optional[str] = "donghua"  # donghua, novel, movie, cultivation, historical
 
 class TranslationJobResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: Union[uuid.UUID, str]
     track_id: Union[uuid.UUID, str]  # points to subtitles.id
     provider_id: Optional[Union[uuid.UUID, str]]
@@ -473,9 +490,6 @@ class TranslationJobResponse(BaseModel):
     progress: float
     created_at: datetime
     updated_at: datetime
-
-    class Config:
-        from_attributes = True
 
 class ProviderHealthResponse(BaseModel):
     provider: str
@@ -493,6 +507,8 @@ class StorageNodeCreate(BaseModel):
     mime_type: Optional[str] = None
 
 class StorageNodeResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: Union[uuid.UUID, str]
     workspace_id: Union[uuid.UUID, str]
     parent_id: Optional[Union[uuid.UUID, str]]
@@ -502,9 +518,6 @@ class StorageNodeResponse(BaseModel):
     file_size_bytes: int
     mime_type: Optional[str]
     created_at: datetime
-
-    class Config:
-        from_attributes = True
 
 class WorkspaceQuotaResponse(BaseModel):
     workspace_id: Union[uuid.UUID, str]
@@ -520,15 +533,14 @@ class AssetMetadataCreate(BaseModel):
     resolution: Optional[str] = None
 
 class AssetMetadataResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: Union[uuid.UUID, str]
     storage_node_id: Union[uuid.UUID, str]
     tags: Optional[str]
     duration_seconds: Optional[float]
     resolution: Optional[str]
     updated_at: datetime
-
-    class Config:
-        from_attributes = True
 
 # Global Search Schemas
 class SearchResultItem(BaseModel):
@@ -548,6 +560,8 @@ class VersionSnapshotCreate(BaseModel):
     content_snapshot: str
 
 class VersionSnapshotResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: Union[uuid.UUID, str]
     entity_type: str
     entity_id: Union[uuid.UUID, str]
@@ -555,9 +569,6 @@ class VersionSnapshotResponse(BaseModel):
     content_snapshot: str
     created_by: Optional[Union[uuid.UUID, str]]
     created_at: datetime
-
-    class Config:
-        from_attributes = True
 
 
 # Prompt Template Schemas
@@ -575,6 +586,8 @@ class PromptTemplateUpdate(BaseModel):
     is_active: Optional[bool] = None
 
 class PromptTemplateResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: Union[uuid.UUID, str]
     workspace_id: Union[uuid.UUID, str]
     name: str
@@ -587,11 +600,10 @@ class PromptTemplateResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
 
-    class Config:
-        from_attributes = True
-
 # Translation Batch Schemas
 class TranslationBatchResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: Union[uuid.UUID, str]
     job_id: Union[uuid.UUID, str]
     status: str
@@ -601,9 +613,6 @@ class TranslationBatchResponse(BaseModel):
     failed_segments: int
     created_at: datetime
 
-    class Config:
-        from_attributes = True
-
 
 # Workspace Audit Log Schemas
 class WorkspaceAuditLogCreate(BaseModel):
@@ -611,15 +620,14 @@ class WorkspaceAuditLogCreate(BaseModel):
     details: Optional[str] = None
 
 class WorkspaceAuditLogResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: Union[uuid.UUID, str]
     workspace_id: Union[uuid.UUID, str]
     user_id: Union[uuid.UUID, str]
     action: str
     details: Optional[str] = None
     created_at: datetime
-
-    class Config:
-        from_attributes = True
 
 
 

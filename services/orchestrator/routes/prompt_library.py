@@ -48,14 +48,15 @@ async def create_prompt_template(
     if not member_res.scalars().first():
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied to this workspace.")
 
-    from datetime import datetime
-    now = datetime.utcnow()
+    from datetime import datetime, timezone
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
     new_template = models.PromptTemplate(
         id=uuid.uuid4(),
         workspace_id=ws_uuid,
         name=payload.name,
         category=payload.category.lower(),
         prompt_text=payload.prompt_text,
+        version=1,
         variables=payload.variables,
         is_default=False,
         is_active=True,
@@ -106,8 +107,8 @@ async def update_prompt_template(
                 .values(is_default=False)
             )
 
-    from datetime import datetime
-    template.updated_at = datetime.utcnow()
+    from datetime import datetime, timezone
+    template.updated_at = datetime.now(timezone.utc).replace(tzinfo=None)
     await db.commit()
     await db.refresh(template)
     return template
@@ -151,14 +152,15 @@ async def clone_prompt_template(
     if not template:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Prompt template not found.")
 
-    from datetime import datetime
-    now = datetime.utcnow()
+    from datetime import datetime, timezone
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
     cloned = models.PromptTemplate(
         id=uuid.uuid4(),
         workspace_id=target_ws_uuid,
         name=f"Copy of {template.name}",
         category=template.category,
         prompt_text=template.prompt_text,
+        version=getattr(template, "version", 1) or 1,
         variables=template.variables,
         is_default=False,
         is_active=True,

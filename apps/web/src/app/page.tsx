@@ -8,6 +8,9 @@ import { SubtitleTimeline } from "./components/subtitles/SubtitleTimeline";
 import { SubtitleEditor } from "./components/subtitles/SubtitleEditor";
 import { AssEditorPanel } from "./components/subtitles/AssEditorPanel";
 import { SpeakerMapModal } from "./components/subtitles/SpeakerMapModal";
+import { AppShell } from "./components/AppShell";
+import { useLayout } from "./context/LayoutContext";
+import { useWorkspace } from "./context/WorkspaceContext";
 import { AssetSidebar } from "./components/AssetSidebar";
 import { QCDashboard } from "./components/subtitles/QCDashboard";
 import { StoryboardPanel } from "./components/subtitles/StoryboardPanel";
@@ -86,8 +89,7 @@ interface PluginItem {
 function MainWorkspaceContent() {
   const { user, logout, activeWorkspaceId, setActiveWorkspaceId } = useAuth();
   
-  // Navigation tabs
-  const [activeTab, setActiveTab] = useState<"dashboard" | "editor" | "storyboard" | "script" | "characters" | "translation" | "voice" | "workflows" | "workspace" | "plugins" | "admin" | "providers" | "composer" | "collaboration" | "director" | "render_farm" | "model_hub" | "asset_intelligence" | "training_center" | "analytics" | "cloud_infra" | "security" | "marketplace" | "orchestrator">("dashboard");
+  const { activeTab, setActiveTab } = useLayout();
   
   // Projects states
   const [projects, setProjects] = useState<Project[]>([]);
@@ -739,47 +741,15 @@ function MainWorkspaceContent() {
   };
 
   return (
-    <div id="app-shell">
-      {/* Studio Sidebar */}
-      <WorkspaceHeader
-        userEmail={user?.email || ""}
-        userRole={user?.role || ""}
-        workspaceName={summary?.workspace_name || ""}
-        credits={summary?.credits ?? 0.0}
-        activeTab={activeTab}
-        setActiveTab={setActiveTab}
-        logout={logout}
-      />
+    <AppShell>
+      {error && (
+        <div style={{ padding: "8px 16px", background: "rgba(244, 63, 94, 0.1)", border: "1px solid var(--error)", color: "var(--error)", borderRadius: "var(--radius-sm)", marginBottom: "16px" }}>{error}</div>
+      )}
+      {success && (
+        <div style={{ padding: "8px 16px", background: "rgba(16, 185, 129, 0.1)", border: "1px solid var(--success)", color: "var(--success)", borderRadius: "var(--radius-sm)", marginBottom: "16px" }}>{success}</div>
+      )}
 
-      <main className="content-view">
-        <header className="view-header">
-          <div className="view-breadcrumbs">
-            <span>Workspaces</span>
-            <span style={{ color: "var(--text-muted)" }}>/</span>
-            <span style={{ color: "var(--text-muted)" }}>{summary?.workspace_name || "Personal Workspace"}</span>
-            <span style={{ color: "var(--text-muted)" }}>/</span>
-            <span className="view-breadcrumbs-active" style={{ textTransform: "capitalize" }}>
-              {activeTab === "providers" ? "AI Keys" : activeTab.replace("_", " ")}
-            </span>
-          </div>
-          
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-            {selectedProject && (
-              <div style={{ fontSize: "13px", background: "rgba(255,255,255,0.02)", border: "1px solid var(--border-default)", padding: "6px 12px", borderRadius: "var(--radius-sm)", color: "var(--text-secondary)" }}>
-                Active Project: <strong style={{ color: "var(--text-primary)" }}>{selectedProject.name}</strong>
-              </div>
-            )}
-            
-            {error && (
-              <span className="badge badge-error" style={{ textTransform: "none" }}>{error}</span>
-            )}
-            {success && (
-              <span className="badge badge-success" style={{ textTransform: "none" }}>{success}</span>
-            )}
-          </div>
-        </header>
-
-        <div className="view-body">
+      <div>
 
       {/* ────────────────── 1. DASHBOARD TAB ────────────────── */}
       {activeTab === "dashboard" && (
@@ -1224,9 +1194,8 @@ function MainWorkspaceContent() {
           handleSaveSpeakerMap(mapping);
         }}
       />
-        </div>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }
 

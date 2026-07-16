@@ -44,7 +44,7 @@ async def create_version_snapshot(
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unsupported entity type.")
 
     # 3. Create snapshot record
-    from datetime import datetime
+    from datetime import datetime, timezone
     new_snapshot = models.VersionSnapshot(
         id=uuid.uuid4(),
         entity_type=payload.entity_type.lower(),
@@ -52,7 +52,7 @@ async def create_version_snapshot(
         version_number=next_ver,
         content_snapshot=payload.content_snapshot,
         created_by=current_user.id,
-        created_at=datetime.utcnow()
+        created_at=datetime.now(timezone.utc).replace(tzinfo=None)
     )
     db.add(new_snapshot)
     await db.commit()

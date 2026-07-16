@@ -214,3 +214,16 @@ async def update_global_admin_settings(
          
     admin_configs.update(settings_dict)
     return {"status": "updated", "current_configs": admin_configs}
+
+@router.get("/workspaces", response_model=List[schemas.WorkspaceResponse])
+async def list_user_workspaces(
+    current_user: models.User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    query = (
+        select(models.Workspace)
+        .join(models.WorkspaceMember, models.WorkspaceMember.workspace_id == models.Workspace.id)
+        .where(models.WorkspaceMember.user_id == current_user.id)
+    )
+    result = await db.execute(query)
+    return result.scalars().all()

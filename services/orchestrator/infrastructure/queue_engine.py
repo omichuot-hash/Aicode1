@@ -1,6 +1,7 @@
 import asyncio
 import time
 import uuid
+import inspect
 from typing import Dict, Any, Callable, List, Optional
 from services.orchestrator.infrastructure.logging_engine import studio_logger
 
@@ -63,7 +64,7 @@ class QueueEngine:
 
         try:
             # Execute handler (supports both sync and async callbacks)
-            if asyncio.iscoroutinefunction(handler):
+            if inspect.iscoroutinefunction(handler):
                 await handler(task)
             else:
                 handler(task)

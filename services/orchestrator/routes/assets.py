@@ -58,8 +58,8 @@ async def create_asset_metadata(
         select(models.AssetMetadata).where(models.AssetMetadata.storage_node_id == node_uuid)
     )
     dup = dup_res.scalars().first()
-    from datetime import datetime
-    now = datetime.utcnow()
+    from datetime import datetime, timezone
+    now = datetime.now(timezone.utc).replace(tzinfo=None)
     if dup:
         # Update existing
         if payload.tags is not None:
