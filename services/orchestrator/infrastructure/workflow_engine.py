@@ -1,5 +1,6 @@
 import logging
 import asyncio
+import uuid
 from typing import Dict, Any, List
 from sqlalchemy.ext.asyncio import AsyncSession
 from services.orchestrator import models
@@ -111,10 +112,6 @@ class WorkflowEngine:
 
 def uuid_from_str(val: str) -> Any:
     try:
-         import uuid
-         return uuid.UUID(val)
+        return uuid.UUID(val)
     except Exception:
-         import uuid
-         return uuid.uuid4()
-
-from typing import Any
+        return uuid.uuid4()

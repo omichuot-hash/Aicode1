@@ -471,8 +471,6 @@ async def run_subtitle_qc_check(
         text = cue.get("text", "")
         duration_ms = end - start
         duration_sec = duration_ms / 1000.0
-        cue_suggestions = []
-
         # 1. Overlap & Gap Check against previous card
         if idx > 0:
             prev_cue = sorted_cues[idx - 1]
@@ -662,7 +660,7 @@ async def import_project_subtitle(
     try:
         if len(raw_content) > 10 * 1024 * 1024:
             raise ValueError("File size exceeds the 10MB subtitle limit.")
-        upload_result = upload_service.handle_upload(
+        upload_service.handle_upload(
             raw_content, file.filename,
             allowed_extensions=(".srt", ".vtt")
         )

@@ -5,7 +5,6 @@ from sqlalchemy.future import select
 from services.orchestrator.database import get_db
 from services.orchestrator import schemas, models
 from services.orchestrator.routes.auth import get_current_user
-import uuid
 
 router = APIRouter(tags=["AI Screenplay Studio"])
 

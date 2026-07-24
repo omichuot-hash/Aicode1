@@ -255,14 +255,14 @@ class AIOrchestratorPlatform:
         
         # 1. Routing
         role = self.prompt_router.route_intent(prompt)
-        agent = self.registry.get_agent(role) or self.registry.get_agent("director")
-        model = self.model_router.select_best_model(role)
+        self.registry.get_agent(role) or self.registry.get_agent("director")
+        self.model_router.select_best_model(role)
         
         # 2. Grounding
-        grounding = self.knowledge_base.query_grounding_context(prompt)
+        self.knowledge_base.query_grounding_context(prompt)
         
         # 3. Memory loading
-        context = self.memory_store.get_all_context(project_id)
+        self.memory_store.get_all_context(project_id)
         
         # Execute simulated loop
         time.sleep(0.01)

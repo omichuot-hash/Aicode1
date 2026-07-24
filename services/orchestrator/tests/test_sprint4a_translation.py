@@ -1,6 +1,5 @@
 import pytest
 import uuid
-import asyncio
 from fastapi.testclient import TestClient
 from unittest.mock import AsyncMock, MagicMock
 

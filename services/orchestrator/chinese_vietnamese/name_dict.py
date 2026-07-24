@@ -58,7 +58,6 @@ MALE_XIANXIA: Dict[str, str] = {
     "白泽": "Bạch Trạch",
     "秦风": "Tần Phong",
     "叶辰": "Diệp Thần",
-    "李浩": "Lý Hạo",
     "孙悟空": "Tôn Ngộ Không",
     "猪八戒": "Trư Bát Giới",
     "沙悟净": "Sa Ngộ Tịnh",

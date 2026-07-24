@@ -1,3 +1,5 @@
+import random
+import uuid
 from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -196,8 +198,6 @@ async def list_project_assets(
 # ---------------------------------------------------------------------------
 # Storyboard Generation Endpoint
 # ---------------------------------------------------------------------------
-import random
-import uuid
 
 @router.post("/{id}/storyboard/generate", response_model=schemas.MediaAssetResponse, status_code=status.HTTP_201_CREATED)
 async def generate_storyboard_image(

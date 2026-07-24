@@ -2,7 +2,7 @@ import asyncio
 import time
 import uuid
 import inspect
-from typing import Dict, Any, Callable, List, Optional
+from typing import Dict, Any, Callable, Optional
 from services.orchestrator.infrastructure.logging_engine import studio_logger
 
 class QueueTask:
@@ -43,7 +43,7 @@ class QueueEngine:
         self.metrics["enqueued_total"] += 1
         
         studio_logger.info(
-            f"Task enqueued to priority list",
+            "Task enqueued to priority list",
             extra={"extra_attrs": {"task_id": task.id, "task_type": task_type, "priority": priority}}
         )
         
@@ -72,13 +72,13 @@ class QueueEngine:
             task.status = "completed"
             self.metrics["completed_total"] += 1
             studio_logger.info(
-                f"Task successfully processed",
+                "Task successfully processed",
                 extra={"extra_attrs": {"task_id": task.id, "status": task.status}}
             )
         except Exception as e:
             task.error_message = str(e)
             studio_logger.error(
-                f"Task failed execution",
+                "Task failed execution",
                 extra={"extra_attrs": {"task_id": task.id, "attempt": task.attempts, "error": str(e)}}
             )
             
@@ -86,7 +86,7 @@ class QueueEngine:
                 # Exponential backoff retry loop
                 backoff_delay = 2 ** task.attempts
                 studio_logger.info(
-                    f"Scheduling retry after backoff delay",
+                    "Scheduling retry after backoff delay",
                     extra={"extra_attrs": {"task_id": task.id, "delay_sec": backoff_delay}}
                 )
                 await asyncio.sleep(backoff_delay)
@@ -95,7 +95,7 @@ class QueueEngine:
                 task.status = "dlq"
                 self.metrics["dlq_total"] += 1
                 studio_logger.error(
-                    f"Task exceeded max retries, sent to Dead-Letter Queue (DLQ)",
+                    "Task exceeded max retries, sent to Dead-Letter Queue (DLQ)",
                     extra={"extra_attrs": {"task_id": task.id}}
                 )
 

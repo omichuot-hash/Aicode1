@@ -1,7 +1,5 @@
-import pytest
-import json
 from unittest.mock import AsyncMock, MagicMock
-from services.orchestrator.subtitle_parser import parse_srt, parse_vtt, compile_to_srt, compile_to_vtt
+from services.orchestrator.subtitle_parser import parse_srt, compile_to_srt, compile_to_vtt
 from services.orchestrator import models
 from fastapi.testclient import TestClient
 from services.orchestrator.main import app

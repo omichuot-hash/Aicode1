@@ -31,9 +31,36 @@ export const LoginForm: React.FC<LoginFormProps> = ({ login, register }) => {
   const [loading, setLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
 
+  // Extract a human-readable message from FastAPI error responses.
+  // FastAPI can return detail as a string OR as an array of Pydantic validation errors.
+  const extractErrorMessage = (err: any): string => {
+    const detail = err?.response?.data?.detail;
+    if (!detail) return "Authentication failed. Please verify credentials.";
+    if (typeof detail === "string") return detail;
+    if (Array.isArray(detail)) {
+      // Pydantic v2 validation errors: [{loc, msg, type}]
+      return detail.map((d: any) => {
+        const field = Array.isArray(d.loc) ? d.loc.slice(1).join(" → ") : d.loc;
+        return field ? `${field}: ${d.msg}` : d.msg;
+      }).join("; ");
+    }
+    return "Authentication failed. Please verify credentials.";
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+
+    // Client-side validation
+    if (isRegister && password.length < 6) {
+      setError("Password must be at least 6 characters.");
+      return;
+    }
+    if (isRegister && name.trim().length === 0) {
+      setError("Full name is required.");
+      return;
+    }
+
     setLoading(true);
     try {
       if (isRegister) {
@@ -42,10 +69,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ login, register }) => {
         await login(email, password);
       }
     } catch (err: any) {
-      setError(
-        err.response?.data?.detail || 
-        "Authentication failed. Please verify credentials."
-      );
+      setError(extractErrorMessage(err));
     } finally {
       setLoading(false);
     }
@@ -343,7 +367,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ login, register }) => {
               }}>
                 <div style={{ display: "flex", gap: "20px", marginBottom: "28px", borderBottom: "1px solid var(--border-default)", paddingBottom: "12px" }}>
                   <button 
-                    onClick={() => { setIsRegister(false); setError(""); }}
+                    onClick={() => { setIsRegister(false); setError(""); setName(""); setEmail(""); setPassword(""); }}
                     style={{ 
                       background: "none", 
                       border: "none", 
@@ -359,7 +383,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({ login, register }) => {
                     Sign In
                   </button>
                   <button 
-                    onClick={() => { setIsRegister(true); setError(""); }}
+                    onClick={() => { setIsRegister(true); setError(""); setName(""); setEmail(""); setPassword(""); }}
                     style={{ 
                       background: "none", 
                       border: "none", 
@@ -391,55 +415,70 @@ export const LoginForm: React.FC<LoginFormProps> = ({ login, register }) => {
                   </div>
                 )}
 
-                <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+                <form onSubmit={handleSubmit} id="auth-form" style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
                   {isRegister && (
                     <div>
-                      <label style={{ display: "block", fontSize: "11px", color: "var(--text-muted)", fontWeight: 600, marginBottom: "6px", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                      <label htmlFor="auth-name" style={{ display: "block", fontSize: "11px", color: "var(--text-muted)", fontWeight: 600, marginBottom: "6px", textTransform: "uppercase", letterSpacing: "0.05em" }}>
                         <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}><User size={12} /> Full Name</span>
                       </label>
                       <input 
+                        id="auth-name"
+                        name="name"
                         type="text" 
                         placeholder="Jane Doe" 
                         className="glass-input"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                         required
+                        autoComplete="name"
                         style={{ background: "rgba(0,0,0,0.2)" }}
                       />
                     </div>
                   )}
 
                   <div>
-                    <label style={{ display: "block", fontSize: "11px", color: "var(--text-muted)", fontWeight: 600, marginBottom: "6px", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                    <label htmlFor="auth-email" style={{ display: "block", fontSize: "11px", color: "var(--text-muted)", fontWeight: 600, marginBottom: "6px", textTransform: "uppercase", letterSpacing: "0.05em" }}>
                       <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}><Mail size={12} /> Email Address</span>
                     </label>
                     <input 
+                      id="auth-email"
+                      name="email"
                       type="email" 
                       placeholder="jane.doe@example.com" 
                       className="glass-input"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       required
+                      autoComplete={isRegister ? "email" : "username"}
                       style={{ background: "rgba(0,0,0,0.2)" }}
                     />
                   </div>
 
                   <div>
-                    <label style={{ display: "block", fontSize: "11px", color: "var(--text-muted)", fontWeight: 600, marginBottom: "6px", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                    <label htmlFor="auth-password" style={{ display: "block", fontSize: "11px", color: "var(--text-muted)", fontWeight: 600, marginBottom: "6px", textTransform: "uppercase", letterSpacing: "0.05em" }}>
                       <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}><Lock size={12} /> Password</span>
                     </label>
                     <input 
+                      id="auth-password"
+                      name="password"
                       type="password" 
                       placeholder="••••••••" 
                       className="glass-input"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
+                      minLength={isRegister ? 6 : undefined}
+                      autoComplete={isRegister ? "new-password" : "current-password"}
                       style={{ background: "rgba(0,0,0,0.2)" }}
                     />
+                    {isRegister && (
+                      <p style={{ fontSize: "11px", color: "var(--text-muted)", marginTop: "4px" }}>
+                        Minimum 6 characters
+                      </p>
+                    )}
                   </div>
 
-                  <button type="submit" className="glass-btn" disabled={loading} style={{ marginTop: "10px", width: "100%", height: "44px" }}>
+                  <button type="submit" id="auth-submit-btn" className="glass-btn" disabled={loading} aria-label={isRegister ? "Create account" : "Sign in"} style={{ marginTop: "10px", width: "100%", height: "44px" }}>
                     {loading ? "Authenticating..." : isRegister ? "Create Account" : "Access Workspace"}
                   </button>
                 </form>

@@ -1,7 +1,7 @@
 import logging
 import json
 from datetime import datetime, timezone
-from typing import Dict, Any, Optional
+from typing import Dict, Any
 
 SENSITIVE_KEYS = {"password", "token", "key", "secret", "url", "auth", "credential"}
 

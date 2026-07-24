@@ -84,7 +84,7 @@ def parse_srt(srt_content: str, strict: bool = False) -> Tuple[List[Dict], List[
             h1, m1, s1, ms1, h2, m2, s2, ms2 = match.groups()
             start = ts_to_ms(h1, m1, s1, ms1)
             end = ts_to_ms(h2, m2, s2, ms2)
-        except Exception as e:
+        except Exception:
             warnings.append(f"Block {block_idx + 1}: Failed to parse timestamps.")
             if strict:
                 raise ValueError(f"Strict Parse Fail: Timestamp range error in block {block_idx + 1}")

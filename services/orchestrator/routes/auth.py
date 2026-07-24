@@ -1,4 +1,3 @@
-from datetime import timedelta
 import uuid
 from fastapi import APIRouter, Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
@@ -7,6 +6,10 @@ from sqlalchemy.future import select
 from services.orchestrator.database import get_db
 from services.orchestrator.config import settings
 from services.orchestrator import schemas, models, auth_utils
+from pydantic import BaseModel
+
+class RefreshRequest(BaseModel):
+    refresh_token: str
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -116,8 +119,11 @@ async def login(payload: schemas.UserLogin, db: AsyncSession = Depends(get_db)):
     }
 
 @router.post("/refresh", response_model=schemas.Token)
-async def refresh_token(refresh_token: str, db: AsyncSession = Depends(get_db)):
-    payload = auth_utils.decode_token(refresh_token)
+async def refresh_token_endpoint(
+    body: RefreshRequest,
+    db: AsyncSession = Depends(get_db)
+):
+    payload = auth_utils.decode_token(body.refresh_token)
     if payload is None or payload.get("refresh") is not True:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -125,7 +131,6 @@ async def refresh_token(refresh_token: str, db: AsyncSession = Depends(get_db)):
             headers={"WWW-Authenticate": "Bearer"},
         )
     
-    email: str = payload.get("sub")
     user_id: str = payload.get("id")
     
     try:

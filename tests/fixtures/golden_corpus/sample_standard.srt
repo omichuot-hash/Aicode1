@@ -1,0 +1,12 @@
+1
+00:00:01,000 --> 00:00:04,500
+Chủ tịch tập đoàn công nghệ vừa đưa ra thông báo mới.
+
+2
+00:00:05,000 --> 00:00:08,200
+- Anh đã chuẩn bị xong chưa?
+- Tôi đã sẵn sàng từ lâu rồi.
+
+3
+00:00:09,000 --> 00:00:12,000
+Dự án VietSub Timeline Studio 2026 chính thức khởi động.

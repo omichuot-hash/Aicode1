@@ -3,13 +3,12 @@ AI Model Hub Router — Sprint 32
 Coordinates AI provider status toggles, central models registry,
 optimized auto-routing, provider benchmarks, and health diagnostics.
 """
-from typing import List, Dict, Any, Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from typing import List, Optional
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from services.orchestrator import models
 from services.orchestrator.routes.auth import get_current_user
 from services.orchestrator.infrastructure.multi_provider_engine import multi_provider_engine
-import uuid
 
 router = APIRouter(prefix="/model-hub", tags=["AI Model Hub Enterprise"])
 

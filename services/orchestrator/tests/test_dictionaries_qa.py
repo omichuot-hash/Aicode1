@@ -7,7 +7,7 @@ from unittest.mock import AsyncMock, MagicMock
 
 from services.orchestrator.main import app
 from services.orchestrator.database import get_db
-from services.orchestrator import models, schemas
+from services.orchestrator import models
 from services.orchestrator.chinese_vietnamese.engine import UnifiedTranslationEngine
 
 client = TestClient(app)

@@ -1,4 +1,3 @@
-import pytest
 from fastapi.testclient import TestClient
 from services.orchestrator.main import app
 from services.orchestrator.routes.auth import get_current_user

@@ -1,10 +1,9 @@
 from datetime import datetime
 import uuid
-from sqlalchemy import Column, String, Float, DateTime, ForeignKey, PrimaryKeyConstraint, Double, Integer, Boolean, BigInteger
+from sqlalchemy import Column, String, Float, DateTime, ForeignKey, PrimaryKeyConstraint, Integer, Boolean, BigInteger
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.types import TypeDecorator, CHAR
 from sqlalchemy.dialects.postgresql import UUID as pgUUID
-import uuid
 
 class UUID(TypeDecorator):
     """Platform-independent UUID type.
@@ -41,7 +40,7 @@ class UUID(TypeDecorator):
         except ValueError:
             return value
 
-from services.orchestrator.database import Base
+from services.orchestrator.database import Base  # noqa: E402
 
 # 1. User Model
 class User(Base):

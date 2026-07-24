@@ -1,6 +1,5 @@
 import re
 import uuid
-import time
 import asyncio
 from typing import Dict, Any, List, Tuple, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -242,7 +241,7 @@ class TranslationOrchestrator:
                     if translated_text:
                         success = True
                         break
-                except Exception as e:
+                except Exception:
                     # Retry on rate limit, network timeout
                     await asyncio.sleep(0.01)
                     

@@ -1,15 +1,14 @@
 import pytest
 import uuid
-import json
 from fastapi.testclient import TestClient
 from unittest.mock import AsyncMock, MagicMock
 
 from services.orchestrator.main import app
 from services.orchestrator.database import get_db
-from services.orchestrator import models, schemas
+from services.orchestrator import models
 from services.orchestrator.chinese_vietnamese.tm_engine import TranslationMemoryEngine
 from services.orchestrator.chinese_vietnamese.orchestrator import (
-    PromptBuilder, OutputValidator, CostCalculator, TranslationOrchestrator
+    PromptBuilder, OutputValidator, TranslationOrchestrator
 )
 
 client = TestClient(app)

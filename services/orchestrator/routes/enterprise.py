@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from services.orchestrator.database import get_db
-from services.orchestrator import schemas, models, ai_agent, model_provider
+from services.orchestrator import schemas, models, ai_agent
 from services.orchestrator.routes.auth import get_current_user
 import uuid
 

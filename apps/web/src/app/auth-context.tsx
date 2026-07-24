@@ -86,7 +86,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
           if (storedRefreshToken) {
             try {
               const res = await axios.post(
-                `${API_BASE_URL}/auth/refresh?refresh_token=${storedRefreshToken}`
+                `${API_BASE_URL}/auth/refresh`,
+                { refresh_token: storedRefreshToken }
               );
               const { access_token, refresh_token } = res.data;
               setAccessToken(access_token);
@@ -119,7 +120,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
       if (storedRefreshToken) {
         try {
           const res = await axios.post(
-            `${API_BASE_URL}/auth/refresh?refresh_token=${storedRefreshToken}`
+            `${API_BASE_URL}/auth/refresh`,
+            { refresh_token: storedRefreshToken }
           );
           const { access_token, refresh_token } = res.data;
           setAccessToken(access_token);

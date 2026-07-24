@@ -1,4 +1,3 @@
-import re
 from typing import List, Dict, Tuple
 from .types import GlossaryTerm
 

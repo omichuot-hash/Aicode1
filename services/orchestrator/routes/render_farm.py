@@ -3,14 +3,12 @@ Distributed AI Execution & Render Farm Router — Sprint 31
 Coordinates cluster GPU worker nodes, queued rendering tasks, caching metrics,
 cost estimation calculators, and manual job recoveries.
 """
-from typing import List, Dict, Any, Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from typing import List, Optional
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from services.orchestrator import models
 from services.orchestrator.routes.auth import get_current_user
 from services.orchestrator.infrastructure.render_farm_engine import render_farm_engine
-import uuid
-import random
 
 router = APIRouter(prefix="/render-farm", tags=["Distributed AI Execution & Render Farm"])
 

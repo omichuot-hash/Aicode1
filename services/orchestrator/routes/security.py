@@ -520,13 +520,13 @@ async def get_security_audit_logs(
     """Return the full security audit trail, optionally filtered by severity."""
     logs = security_audit_logs
     if severity:
-        logs = [l for l in logs if l.get("severity") == severity]
+        logs = [entry for entry in logs if entry.get("severity") == severity]
     return {"logs": logs[-limit:], "count": len(logs)}
 
 @router.get("/activity")
 async def get_activity_history(current_user: models.User = Depends(get_current_user)):
     """Return activity history for the current authenticated user."""
-    user_logs = [l for l in security_audit_logs if l.get("actor") == current_user.email]
+    user_logs = [entry for entry in security_audit_logs if entry.get("actor") == current_user.email]
     return {"activity": user_logs, "count": len(user_logs)}
 
 # ─── Device Endpoints ─────────────────────────────────────────────────────────
@@ -625,9 +625,9 @@ async def update_password_policy(
 @router.get("/dashboard")
 async def get_security_dashboard(current_user: models.User = Depends(get_current_user)):
     """Return aggregated security KPIs for the Security Dashboard."""
-    failed_logins = sum(1 for l in login_history if l["status"] == "failed")
-    critical_events = sum(1 for l in security_audit_logs if l.get("severity") == "critical")
-    warning_events = sum(1 for l in security_audit_logs if l.get("severity") == "warning")
+    failed_logins = sum(1 for login_rec in login_history if login_rec["status"] == "failed")
+    critical_events = sum(1 for entry in security_audit_logs if entry.get("severity") == "critical")
+    warning_events = sum(1 for entry in security_audit_logs if entry.get("severity") == "warning")
     two_fa_enabled = sum(1 for s in twofa_state.values() if s.get("enabled"))
     two_fa_total = len(twofa_state)
 
@@ -649,7 +649,7 @@ async def get_security_dashboard(current_user: models.User = Depends(get_current
             "oauth_providers_enabled": sum(1 for p in oauth_providers.values() if p["enabled"]),
         },
         "recent_critical_events": [
-            l for l in security_audit_logs if l.get("severity") in ("critical", "warning")
+            entry for entry in security_audit_logs if entry.get("severity") in ("critical", "warning")
         ][-5:],
         "security_score": _compute_security_score(),
     }
@@ -677,7 +677,7 @@ def _compute_security_score() -> Dict[str, Any]:
     if two_fa_pct < 1.0:
         score -= int((1 - two_fa_pct) * 20)
     # Deduct for critical events
-    critical = sum(1 for l in security_audit_logs if l.get("severity") == "critical")
+    critical = sum(1 for entry in security_audit_logs if entry.get("severity") == "critical")
     score -= min(critical * 5, 25)
     # Deduct for weak password policy
     if password_policy["min_length"] < 12:

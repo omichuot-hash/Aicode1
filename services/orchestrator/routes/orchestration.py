@@ -3,8 +3,7 @@ FastAPI Routes for Enterprise AI Orchestration Platform — Sprint 30
 Exposes all components: agents, prompt router, model router, memory, knowledge base,
 cron scheduler, task queue, and live telemetry stats.
 """
-from typing import Dict, Any, List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from pydantic import BaseModel, Field
 from services.orchestrator import models
 from services.orchestrator.routes.auth import get_current_user

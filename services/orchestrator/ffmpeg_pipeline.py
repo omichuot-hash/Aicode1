@@ -1,4 +1,3 @@
-import os
 from typing import List
 
 def build_concat_command(video_paths: List[str], output_path: str) -> List[str]:

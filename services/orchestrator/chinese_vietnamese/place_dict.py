@@ -2,7 +2,7 @@
 Place Dictionary — Chinese to Vietnamese
 Xianxia/Wuxia realms, mountain sects, palace gates, and geographic locations.
 """
-from typing import Dict, List, Optional
+from typing import Dict, Optional
 
 PLACES: Dict[str, str] = {
     # Realms & Realms of Existence

@@ -1,7 +1,6 @@
 import os
-import shutil
 import hashlib
-from typing import Dict, Any, Optional
+from typing import Dict, Any
 from services.orchestrator.infrastructure.config_manager import infra_config
 from services.orchestrator.infrastructure.logging_engine import studio_logger
 from services.orchestrator.infrastructure.error_handler import ValidationException
@@ -50,7 +49,7 @@ class LocalStorageProvider(StorageProvider):
             f.write(file_content)
             
         studio_logger.info(
-            f"File successfully saved to local storage",
+            "File successfully saved to local storage",
             extra={"extra_attrs": {"destination_path": destination_path, "size": len(file_content)}}
         )
         return destination_path

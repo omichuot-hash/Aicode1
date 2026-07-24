@@ -1,13 +1,12 @@
-from typing import List, Optional, Dict, Any
-from fastapi import APIRouter, Depends, HTTPException, status
+from typing import List, Dict, Any
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from pydantic import BaseModel
 from services.orchestrator.database import get_db
-from services.orchestrator import schemas, models
+from services.orchestrator import models
 from services.orchestrator.routes.auth import get_current_user
 import uuid
-import random
 
 router = APIRouter(prefix="/pipelines", tags=["AI Production Pipeline"])
 

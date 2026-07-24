@@ -8,8 +8,7 @@ from services.orchestrator.infrastructure.config_manager import infra_config
 from services.orchestrator.infrastructure.logging_engine import JSONFormatter
 from services.orchestrator.infrastructure.storage import LocalStorageProvider, UploadService
 from services.orchestrator.infrastructure.queue_engine import QueueEngine, QueueTask
-from services.orchestrator.infrastructure.error_handler import StudioException, register_studio_exception_handlers
-from services.orchestrator.infrastructure.event_bus import global_event_bus, notification_service
+from services.orchestrator.infrastructure.event_bus import global_event_bus
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from services.orchestrator.main import app
@@ -139,7 +138,6 @@ def test_health_metrics_endpoint():
     assert "resources" in data
 
 def test_rate_limiter_middleware():
-    from fastapi import FastAPI
     from services.orchestrator.infrastructure.rate_limiter import RateLimitMiddleware
     
     dummy_app = FastAPI()

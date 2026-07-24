@@ -3,8 +3,8 @@ Enterprise Production Monitoring & Telemetry Router — Sprint 33
 Provides Prometheus format metrics, Loki log query streams,
 OpenTelemetry spans traces, and active synthetic error tracking handlers.
 """
-from typing import List, Dict, Any, Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from typing import List, Dict, Any
+from fastapi import APIRouter, Depends, status
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel
 from services.orchestrator import models

@@ -1,5 +1,6 @@
 import logging
 import random
+import uuid
 from typing import Dict, Any, List, Optional
 from sqlalchemy.ext.asyncio import AsyncSession
 from services.orchestrator import models
@@ -44,7 +45,6 @@ class AIProviderCenter:
         failover_list: Optional[List[str]] = None
     ) -> Dict[str, Any]:
         """Execute model queries routing requests through failover layers and tracks expense telemetry."""
-        current_provider = provider
         all_attempts = [provider] + (failover_list or [])
         
         last_error = None
@@ -101,4 +101,3 @@ def HTTPException_500(detail: str):
     from fastapi import HTTPException
     return HTTPException(status_code=500, detail=detail)
 
-import uuid

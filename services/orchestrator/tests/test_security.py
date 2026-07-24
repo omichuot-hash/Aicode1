@@ -3,7 +3,6 @@ Integration tests for Sprint 28 — Enterprise Security router.
 Tests cover: security dashboard, RBAC, organizations, teams, OAuth providers,
 sessions, API keys, secret vault, audit logs, devices, login history, 2FA, password policy.
 """
-import pytest
 from fastapi.testclient import TestClient
 from services.orchestrator.main import app
 from services.orchestrator.routes.auth import get_current_user

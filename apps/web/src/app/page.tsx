@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { AuthProvider, useAuth, api } from "./auth-context";
+import { useAuth, api } from "./auth-context";
 import { WorkspaceHeader } from "./components/WorkspaceHeader";
 import { LoginForm } from "./components/LoginForm";
 import { SubtitleTimeline } from "./components/subtitles/SubtitleTimeline";
@@ -1214,9 +1214,5 @@ function WorkspaceRouter() {
 }
 
 export default function Home() {
-  return (
-    <AuthProvider>
-      <WorkspaceRouter />
-    </AuthProvider>
-  );
+  return <WorkspaceRouter />;
 }

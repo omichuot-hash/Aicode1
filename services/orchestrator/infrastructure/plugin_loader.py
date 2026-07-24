@@ -47,12 +47,12 @@ class PluginLoader:
                                 self.hooks[hook].append(getattr(module, hook))
                                 
                         studio_logger.info(
-                            f"Plugin successfully loaded and registered",
+                            "Plugin successfully loaded and registered",
                             extra={"extra_attrs": {"plugin_name": plugin_name}}
                         )
                 except Exception as e:
                     studio_logger.error(
-                        f"Failed to load dynamic plugin",
+                        "Failed to load dynamic plugin",
                         extra={"extra_attrs": {"plugin_name": plugin_name, "error": str(e)}}
                     )
 
@@ -66,7 +66,7 @@ class PluginLoader:
                 cb(*args, **kwargs)
             except Exception as e:
                 studio_logger.error(
-                    f"Error running hook callback",
+                    "Error running hook callback",
                     extra={"extra_attrs": {"hook": hook_name, "error": str(e)}}
                 )
 

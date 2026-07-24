@@ -1,5 +1,5 @@
 import re
-from typing import Dict, Any, List, Tuple
+from typing import Dict, List, Tuple
 from .name_dict import ALL_NAMES
 from .cultivation_dict import ALL_CULTIVATION
 from .relationship_dict import RELATIONSHIPS
@@ -77,9 +77,6 @@ class ChineseVietnamesePipeline:
         counts: Dict[str, int] = {
             "GLOSSARY": 0, "NAME": 0, "PLACE": 0, "CULTIVATION": 0, "RELATION": 0
         }
-
-        # Build list of active replacements to prevent double matching
-        active_replacements = []
 
         for src, tgt, prio, entity_type in candidates:
             if src not in protected_text:

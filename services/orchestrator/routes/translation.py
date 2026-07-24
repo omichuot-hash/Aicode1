@@ -8,7 +8,6 @@ from services.orchestrator.auth_utils import decrypt_key
 from services.orchestrator.infrastructure.ai_provider_center import TextGenerationAdapter
 from services.orchestrator.model_provider import ModelProviderGateway
 from services.orchestrator.infrastructure.logging_engine import studio_logger
-import os
 
 router = APIRouter(prefix="/projects/{id}/translate", tags=["Translation Engine"])
 
@@ -104,7 +103,7 @@ async def translate_project_script(
                 except Exception as err:
                     # Log issue and fallback dynamically
                     studio_logger.error(
-                        f"Translation engine skipped line due to model failure",
+                        "Translation engine skipped line due to model failure",
                         extra={"extra_attrs": {"line": line_stripped, "error": str(err)}}
                     )
                     translated_lines.append(f"[{payload.target_language.upper()}] {line_stripped}")

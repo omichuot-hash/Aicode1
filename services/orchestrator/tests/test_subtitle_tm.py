@@ -3,7 +3,6 @@ from fastapi.testclient import TestClient
 from services.orchestrator.main import app
 from services.orchestrator.routes.auth import get_current_user
 from services.orchestrator import models
-from services.orchestrator.infrastructure.tm_engine import tm_engine
 from services.orchestrator.infrastructure.glossary_engine import glossary_engine
 from services.orchestrator.infrastructure.lock_manager import lock_manager
 

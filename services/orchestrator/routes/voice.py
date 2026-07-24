@@ -1,5 +1,6 @@
 from typing import List, Dict, Optional
 from fastapi import APIRouter, Depends, HTTPException, status, UploadFile, File
+from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.future import select
 from services.orchestrator.database import get_db
@@ -21,8 +22,6 @@ async def list_system_voices(
         {"voice_profile_id": "sys_cosy", "name": "Cosy Voice Whisper", "gender": "Female", "tags": ["whispering", "soft"], "provider": "cosy_voice"},
         {"voice_profile_id": "sys_open", "name": "OpenVoice Talk", "gender": "Male", "tags": ["narrative"], "provider": "open_voice"}
     ]
-
-from pydantic import BaseModel
 
 class BatchVoiceItem(BaseModel):
     character_id: str

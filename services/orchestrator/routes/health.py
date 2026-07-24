@@ -9,7 +9,6 @@ Endpoints:
 
 import shutil
 import time
-import os
 import psutil
 from datetime import datetime, timezone
 from fastapi import APIRouter, Depends, status

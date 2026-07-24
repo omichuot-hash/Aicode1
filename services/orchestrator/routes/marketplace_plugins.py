@@ -1,11 +1,9 @@
-from typing import List, Optional, Dict, Any
+from typing import Optional, Dict, Any
 from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, Field, EmailStr
+from pydantic import BaseModel, Field
 from services.orchestrator import models
 from services.orchestrator.routes.auth import get_current_user
 from services.orchestrator.infrastructure.plugin_sdk import PluginSandbox
-import uuid
-import hashlib
 
 router = APIRouter(prefix="/marketplace/plugins", tags=["Plugin Marketplace & SDK"])
 
@@ -139,7 +137,7 @@ async def install_plugin(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail=f"Resource Isolation Violation: {str(pe)}"
             )
-        except Exception as e:
+        except Exception:
             # We bypass non-fatal missing hook function errors during installation validation
             pass
 

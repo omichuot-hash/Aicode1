@@ -2,7 +2,7 @@
 Cultivation Dictionary — Chinese to Vietnamese
 Common Xianxia cultivation realms, techniques, pills, and spiritual objects.
 """
-from typing import Dict, List, Optional
+from typing import Dict, Optional
 
 # Cultivation Realms (Cảnh giới tu tiên)
 REALMS: Dict[str, str] = {

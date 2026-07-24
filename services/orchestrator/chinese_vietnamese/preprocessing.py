@@ -1,4 +1,3 @@
-import re
 
 def preprocess_chinese_text(text: str) -> str:
     """

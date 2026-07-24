@@ -2,7 +2,7 @@
 Relationship Dictionary — Chinese to Vietnamese
 Wuxia/Xianxia period-accurate family honorifics, titles, and relationship terms.
 """
-from typing import Dict, List, Optional
+from typing import Dict, Optional
 
 RELATIONSHIPS: Dict[str, str] = {
     # Sect Roles

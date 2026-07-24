@@ -1,5 +1,5 @@
-from typing import List, Dict, Any, Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from typing import List, Dict, Any
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from services.orchestrator import models
 from services.orchestrator.routes.auth import get_current_user

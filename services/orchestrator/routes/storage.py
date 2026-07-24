@@ -51,7 +51,7 @@ async def list_storage_nodes(
     if parent_id:
         query = query.where(models.StorageNode.parent_id == uuid.UUID(parent_id))
     else:
-        query = query.where(models.StorageNode.parent_id == None)
+        query = query.where(models.StorageNode.parent_id.is_(None))
 
     res = await db.execute(query)
     return res.scalars().all()

@@ -1,5 +1,5 @@
 import time
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any
 from services.orchestrator.model_provider import ModelProviderGateway
 from services.orchestrator.infrastructure.logging_engine import studio_logger
 from services.orchestrator.infrastructure.error_handler import StudioException
@@ -52,7 +52,6 @@ class VoiceSynthesisAdapter(BaseAIAdapter):
     """
     def generate(self, prompt: str, **kwargs) -> Dict[str, Any]:
         # Mimic voice synthesizer adapters
-        voice_id = kwargs.get("voice_id", "sys_aurora")
         start_time = time.time()
         
         # Simulate processing delay

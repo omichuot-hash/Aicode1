@@ -1,4 +1,4 @@
-from typing import Dict, List, Callable, Any
+from typing import Dict, List, Callable, Any, Optional
 from services.orchestrator.infrastructure.logging_engine import studio_logger
 
 class EventBus:
@@ -17,7 +17,7 @@ class EventBus:
         listeners = self._listeners.get(event_type, [])
         
         studio_logger.info(
-            f"Event published",
+            "Event published",
             extra={"extra_attrs": {"event_type": event_type, "listeners_count": len(listeners)}}
         )
         
@@ -26,7 +26,7 @@ class EventBus:
                 listener(data)
             except Exception as e:
                 studio_logger.error(
-                    f"Error invoking event subscriber",
+                    "Error invoking event subscriber",
                     extra={"extra_attrs": {"event_type": event_type, "error": str(e)}}
                 )
 
@@ -65,7 +65,7 @@ class NotificationService:
         }
         self.notifications_log.append(alert)
         studio_logger.info(
-            f"Notification successfully enqueued",
+            "Notification successfully enqueued",
             extra={"extra_attrs": {"title": title, "user_id": user_id}}
         )
 

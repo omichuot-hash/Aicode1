@@ -7,18 +7,9 @@ import uuid
 from services.orchestrator.database import get_db
 from services.orchestrator import schemas, models
 from services.orchestrator.routes.auth import get_current_user
-from services.orchestrator.chinese_vietnamese import (
-    apply_name_dict, apply_cultivation_dict,
-    apply_relationship_dict, apply_place_dict
-)
+from services.orchestrator.chinese_vietnamese import UnifiedTranslationEngine
 
 router = APIRouter(prefix="/dictionaries", tags=["Xianxia Dictionaries"])
-
-# ─────────────────────────────────────────────────────────────────
-# 1. TRANSLATION / LOOKUP API
-# ─────────────────────────────────────────────────────────────────
-
-from services.orchestrator.chinese_vietnamese import UnifiedTranslationEngine
 
 @router.post("/translate-text", status_code=status.HTTP_200_OK)
 async def translate_text_with_dictionaries(

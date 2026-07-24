@@ -4,7 +4,6 @@ Integrates OpenAI, Gemini, Claude, DeepSeek, Qwen, Grok, Ollama, and OpenRouter.
 Manages provider status health monitor checks, cost & latency benchmarks,
 and automated auto-routing optimization routines.
 """
-import uuid
 import random
 from typing import Dict, Any, List, Optional
 
