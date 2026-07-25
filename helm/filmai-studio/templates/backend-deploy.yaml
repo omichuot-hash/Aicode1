@@ -19,6 +19,18 @@ spec:
           image: {{ .Values.image.backend }}
           ports:
             - containerPort: {{ .Values.service.backendPort }}
+          readinessProbe:
+            httpGet:
+              path: /api/v1/health/readiness
+              port: {{ .Values.service.backendPort }}
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          livenessProbe:
+            httpGet:
+              path: /api/v1/health/liveness
+              port: {{ .Values.service.backendPort }}
+            initialDelaySeconds: 15
+            periodSeconds: 20
           resources:
             limits:
               cpu: {{ .Values.resources.backend.limits.cpu | quote }}
