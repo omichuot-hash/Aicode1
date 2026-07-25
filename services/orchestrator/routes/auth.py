@@ -40,7 +40,7 @@ async def get_current_user(
         
     result = await db.execute(select(models.User).where(models.User.id == parsed_user_id))
     user = result.scalars().first()
-    if user is None:
+    if user is None or not getattr(user, "is_active", True):
         raise credentials_exception
     return user
 

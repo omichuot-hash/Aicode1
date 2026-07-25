@@ -1,4 +1,5 @@
 from datetime import timedelta
+import time
 from services.orchestrator import auth_utils
 
 def test_password_hashing():
@@ -21,4 +22,10 @@ def test_jwt_generation_and_decoding():
 def test_invalid_jwt_decoding():
     invalid_token = "invalid.token.payload"
     decoded = auth_utils.decode_token(invalid_token)
+    assert decoded is None
+
+def test_expired_jwt_token():
+    payload = {"sub": "expired@studio.com", "id": "user_expired"}
+    token = auth_utils.create_access_token(payload, expires_delta=timedelta(seconds=-10))
+    decoded = auth_utils.decode_token(token)
     assert decoded is None

@@ -51,3 +51,24 @@ class ModelProviderGateway:
                 
         # If all fail, throw error detailing traces
         raise RuntimeError(f"All model providers failed! Errors: {'; '.join(errors_logged)}")
+
+
+class FakeTranslationProvider:
+    """
+    Fake AI Translation Provider reserved strictly for automated test suites & CI testing.
+    Never activated in production mode.
+    """
+    def __init__(self, target_lang: str = "vi"):
+        self.target_lang = target_lang
+
+    def translate_batch(self, cues: List[Dict[str, str]]) -> List[Dict[str, str]]:
+        translated = []
+        for cue in cues:
+            translated.append({
+                "id": cue.get("id", ""),
+                "sequence_num": cue.get("sequence_num", 1),
+                "source_text": cue.get("source_text", cue.get("text", "")),
+                "target_text": f"[Dịch tự động CI]: {cue.get('source_text', cue.get('text', ''))}",
+                "status": "ai_proposed"
+            })
+        return translated

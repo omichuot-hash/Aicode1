@@ -1,5 +1,5 @@
 import pytest
-from services.orchestrator.model_provider import ModelProviderGateway
+from services.orchestrator.model_provider import ModelProviderGateway, FakeTranslationProvider
 
 def test_successful_primary_provider():
     keys = {"gemini": "KEY_GEMINI", "openai": "KEY_OPENAI"}
@@ -38,3 +38,14 @@ def test_all_providers_fail_raises_error():
     assert "All model providers failed" in str(exc_info.value)
     assert "Provider gemini failed" in str(exc_info.value)
     assert "Provider openai failed" in str(exc_info.value)
+
+def test_fake_translation_provider_batch():
+    provider = FakeTranslationProvider(target_lang="vi")
+    cues = [
+        {"id": "cue-1", "sequence_num": 1, "source_text": "Hello world"},
+        {"id": "cue-2", "sequence_num": 2, "source_text": "Welcome to FilmAI"}
+    ]
+    res = provider.translate_batch(cues)
+    assert len(res) == 2
+    assert "[Dịch tự động CI]: Hello world" in res[0]["target_text"]
+    assert res[0]["status"] == "ai_proposed"
