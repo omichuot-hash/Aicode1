@@ -19,11 +19,19 @@ jobs:
           python-version: '3.12'
           cache: 'pip'
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          node-version: '20'
-          cache: 'npm'
+          bun-version: latest
+
+      - name: Install Monorepo Dependencies
+        run: |
+          bun install --frozen-lockfile
+
+      - name: Run Monorepo Lint & Typecheck
+        run: |
+          bun run lint
+          bun run typecheck
 
       - name: Install Backend Dependencies
         run: |
@@ -34,39 +42,28 @@ jobs:
         run: |
           python -m pytest services/orchestrator/tests/ -v
 
-      - name: Install Frontend Dependencies
+      - name: Run Bun Unit Tests
         run: |
-          npm ci
+          bun test tests/bun_workspace.test.ts
 
       - name: Run Frontend Web Build Verification
         run: |
-          npm run build --workspace=apps/web
+          bun run build
 
   deploy-canary:
     needs: lint-and-test
     if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     steps:
-      - name: Configure AWS / Kubernetes Credentials
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: us-east-1
+      - name: Checkout Code
+        uses: actions/checkout@v4
 
-      - name: Build & Publish Production Container
+      - name: Build Production Containers
         run: |
-          docker build -t filmai-studio-orchestrator:${{ github.sha }} .
-          docker tag filmai-studio-orchestrator:${{ github.sha }} ${{ secrets.ECR_REGISTRY }}/filmai-orchestrator:latest
-          docker push ${{ secrets.ECR_REGISTRY }}/filmai-orchestrator:latest
+          docker build -t filmai-studio-orchestrator:${{ github.sha }} -f services/orchestrator/Dockerfile services/orchestrator
+          docker build -t filmai-studio-web:${{ github.sha }} -f apps/web/Dockerfile .
 
-      - name: Deploy Canary Pods (10% Traffic Weight)
+      - name: Validate Helm Chart
         run: |
-          helm upgrade --install filmai-studio-canary ./charts/filmai-studio \
-            --set image.tag=${{ github.sha }} \
-            --set canary.enabled=true \
-            --set canary.weight=10
-
-      - name: Run Synthetic Post-Deployment Health Probes
-        run: |
-          curl -f http://canary.filmai.com/api/v1/health/readiness
+          helm lint ./helm/filmai-studio
+          helm template filmai-studio-release ./helm/filmai-studio

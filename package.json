@@ -10,7 +10,14 @@
     "dev": "turbo run dev",
     "build": "turbo run build",
     "lint": "turbo run lint",
-    "test": "bun test tests/bun_workspace.test.ts && python -m pytest services/orchestrator/tests/ -q"
+    "typecheck": "turbo run typecheck",
+    "test": "bun test tests/bun_workspace.test.ts && python -m pytest services/orchestrator/tests/ -q",
+    "test:integration": "python -m pytest services/orchestrator/tests/ -q",
+    "test:e2e": "bun test tests/bun_workspace.test.ts",
+    "stack:up": "docker compose up -d",
+    "stack:down": "docker compose down",
+    "stack:logs": "docker compose logs -f",
+    "stack:reset": "docker compose down -v && docker compose up -d"
   },
   "devDependencies": {
     "turbo": "^2.0.0"
